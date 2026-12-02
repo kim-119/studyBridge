@@ -1,7 +1,9 @@
 # RELEASE_MANIFEST — `local-v1.0.0`
 
 * 제목: **StudyBridge Local v1.0.0 — Portable & Standalone Edition**
-* 태그: `local-v1.0.0`(생성 전 원격에 같은 태그·Release 없음 확인). 기준 커밋은 push·검증된 local-main HEAD 이며, 실제 SHA 는 FINAL_REPORT 에 기록합니다.
+* 태그: `local-v1.0.0` → **`08431cf6041fe1172dacac5bdd5d4ee76c526482`**(push 후 보안 게이트를 통과한 local-main 커밋. 생성 전 같은 태그·Release 없음 확인)
+* URL: https://github.com/kim-119/studyBridge/releases/tag/local-v1.0.0 (2026-12-02 생성, 정식 Release — draft·prerelease 아님)
+* 다운로드 검증(V36): GitHub 에서 받은 덤프가 `sha256sum -c SHA256SUMS` 로 OK
 * 모든 Asset 은 gitleaks 0건, 알려진 유출값 대조 0건입니다(SECURITY_AUDIT S3·S7).
 
 ## Asset

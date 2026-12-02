@@ -1,0 +1,11 @@
+$ git clone -b local-main --single-branch https://github.com/kim-119/studyBridge.git sblm-v30
+Updating files:  61% (1213/1958)Updating files:  62% (1214/1958)Updating files:  63% (1234/1958)Updating files:  64% (1254/1958)Updating files:  65% (1273/1958)Updating files:  66% (1293/1958)Updating files:  67% (1312/1958)Updating files:  68% (1332/1958)Updating files:  69% (1352/1958)Updating files:  70% (1371/1958)Updating files:  71% (1391/1958)Updating files:  72% (1410/1958)Updating files:  73% (1430/1958)Updating files:  74% (1449/1958)Updating files:  75% (1469/1958)Updating files:  75% (1475/1958)Updating files:  76% (1489/1958)Updating files:  77% (1508/1958)Updating files:  78% (1528/1958)Updating files:  79% (1547/1958)Updating files:  80% (1567/1958)Updating files:  81% (1586/1958)Updating files:  82% (1606/1958)Updating files:  83% (1626/1958)Updating files:  84% (1645/1958)Updating files:  85% (1665/1958)Updating files:  86% (1684/1958)Updating files:  87% (1704/1958)Updating files:  88% (1724/1958)Updating files:  89% (1743/1958)Updating files:  90% (1763/1958)Updating files:  91% (1782/1958)Updating files:  92% (1802/1958)Updating files:  93% (1821/1958)Updating files:  93% (1823/1958)Updating files:  94% (1841/1958)Updating files:  95% (1861/1958)Updating files:  96% (1880/1958)Updating files:  97% (1900/1958)Updating files:  98% (1919/1958)Updating files:  99% (1939/1958)Updating files: 100% (1958/1958)Updating files: 100% (1958/1958), done.
+$ git branch --show-current
+local-main
+08431cf docs(security): record valid full-history scan, per-commit tree scans and positive control
+d2bb70a docs(security): orphan-history ADR-0006, security incident register, sanitized release manifest, reconstruction evidence
+1c61291 ci(local): remove AWS production deploy workflows from local-main
+5dbed17 feat(local): StudyBridge local-main independent snapshot (Portable & Standalone Edition)
+remote branches:   origin/local-main 
+tracked files: 1958
+CRLF in .sh files: 0 of 56 (corrected — first count matched the literal text "", not carriage returns)

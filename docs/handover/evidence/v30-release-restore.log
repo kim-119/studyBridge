@@ -1,0 +1,12 @@
+$ curl -LO .../releases/download/local-v1.0.0/studybridge-sample-synthetic.dump ; curl -LO .../SHA256SUMS
+285 SHA256SUMS
+190765 studybridge-sample-synthetic.dump
+$ sha256sum -c SHA256SUMS --ignore-missing
+studybridge-sample-synthetic.dump: OK
+RC=0
+$ scripts/restore.sh db studybridge-sample-synthetic.dump   (after install)
+ Container sblm-v30-postgres-1 Running 
+ Container sblm-v30-postgres-1 Waiting 
+ Container sblm-v30-postgres-1 Healthy 
+[18:04:15] ERROR 대상 DB 에 이미 테이블 45개 — 덮어쓰지 않는다(새 볼륨에서 다시 시도)
+RC=1

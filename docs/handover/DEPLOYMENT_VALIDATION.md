@@ -17,11 +17,10 @@ TDD/SDD 원칙: 각 항목에 **명세(기대 결과) → 실행 명령 → 실�
 ## 2. 결과 요약
 | 판정 | 개수 |
 |---|---|
-| **PASS** | **29** |
+| **PASS** | **32** |
 | **FAIL** | **0**(최종) — 중간 FAIL 1건은 원인 수정 후 재검증해 PASS(§4) |
 | **BLOCKED** | **1** |
 | **NOT TESTED** | **4** |
-| 대기(push 승인 후) | 1 (V30) |
 
 API 통합 테스트 세부(기존 25 케이스 재실행): **PASS 25 / FAIL 0 / NOT TESTED 3 / BLOCKED 1**, 재시작 영속성 **PASS 5/5**.
 
@@ -58,13 +57,15 @@ API 통합 테스트 세부(기존 25 케이스 재실행): **PASS 25 / FAIL 0 /
 | V28 | README 내부 링크가 모두 실제 파일을 가리킨다 | 링크 추출 스크립트 | PASS | §6 |
 | V35 | 외부 GPU PC용 nginx 프록시 템플릿이 허용 IP·허용 API 만 통과시킨다 | 템플릿을 nginx:1.27-alpine 에 적용 → `nginx -t` → 허용/차단 요청 | PASS(200/200/403/403/200, 비허용 IP 403) | [lan-proxy-test.log](evidence/lan-proxy-test.log) |
 | V29 | 학습메이트 실제 AI 답변·멀티에이전트·퀴즈/요약 생성·비전 | — | **NOT TESTED** | 모델 가중치 미설치(12.6GB), 검증 PC 에서 GPU 추론 안 함. 연결 경로(V21·V22)만 검증 |
-| V30 | GitHub 에서 `git clone -b local-main --single-branch` | — | 아래 §7 참조 | push 승인 후 실행 |
+| V30 | GitHub 에서 `git clone -b local-main --single-branch` 한 뒤 README 대로 설치·검증 | clone → `install.sh --build`(1차: 기본 포트 사용 중 → README 23장대로 `.env` 포트 변경) → 2차 install → API full → restart → persist | **PASS** — clone 1,958 파일·CRLF 0/56·정적 101(당시)·install RC=0(47초)·API 25/0/3/1·영속 5/5 | [v30-clone.log](evidence/v30-clone.log), [v30-install-1-port-conflict.log](evidence/v30-install-1-port-conflict.log), [v30-install-2.log](evidence/v30-install-2.log), [v30-api.log](evidence/v30-api.log) |
+| V36 | Release 덤프 다운로드·SHA-256·복원(README 13.1) | `curl -LO` → `sha256sum -c` → `restore.sh db` | **1차 FAIL → 수정(D5) → PASS** — 체크섬 OK, 복원 후 13 테이블 행 수가 원본과 일치(관리자 1행은 Spring 이 다시 생성), pg_restore 오류 0, `.env` 관리자 로그인 200, **데이터가 있는 DB 재복원은 거부(RC=1, 사유 정확)** | [v30-release-restore.log](evidence/v30-release-restore.log), [v30-restore-fixed.log](evidence/v30-restore-fixed.log), [v30-restore-verify.log](evidence/v30-restore-verify.log) |
+| V37 | README 링크(내부 110 + 외부 7)가 실제로 열린다 | 상대 경로·앵커 존재 확인 + 외부 URL GET | **PASS** — 내부 깨짐 0, 외부 7개 모두 200(Release 페이지·덤프·SHA256SUMS 다운로드 포함) | [v30-links.log](evidence/v30-links.log) |
 | V31 | Android APK 를 실기기에 설치해 서버 연결 | — | **NOT TESTED** | 실기기 없음(2026-12-01 인수인계 때 E2E 16/16 기록은 있으나 이번에는 재실행 안 함) |
 | V32 | GPU 오버레이(`--gpu`) 실행 | — | **NOT TESTED** | config 유효성만 PASS(V03) |
 | V33 | API 검사 C04·D04(LLM 퀴즈 기반 오답노트·그룹퀴즈 생성) | — | **NOT TESTED** | LLM 필요(V29 와 같은 이유) |
 | V34 | 그룹 화상(OpenVidu/coturn) D05 | — | **BLOCKED** | Windows Docker Desktop 은 coturn host network 미지원. Linux + 공인 IP 필요 |
 
-> 집계: PASS 29(V01~V28, V35) · FAIL 0 · BLOCKED 1(V34) · NOT TESTED 4(V29, V31, V32, V33) · 대기 1(V30, §7).
+> 집계: **PASS 32**(V01~V28, V30, V35, V36, V37) · **FAIL 0** · **BLOCKED 1**(V34) · **NOT TESTED 4**(V29, V31, V32, V33). 재구성 회귀 G1~G6 은 §9 에서 따로 PASS 6.
 
 ## 4. 발견한 결함과 수정(설치 실패 원인 분석)
 ### D1. `--build` 이미지가 레지스트리 태그를 덮어씀 (V04 1차 FAIL)
@@ -79,6 +80,12 @@ API 통합 테스트 세부(기존 25 케이스 재실행): **PASS 25 / FAIL 0 /
 
 ### D3. 통합 누락 커밋
 * `feature/studybridge-unified` 가 `feature/portable-docker` 의 `b2286afb` 에서 갈라졌기 때문에, 마지막 4커밋(백업·복원·모델 스크립트의 Windows Git Bash 수정 등)이 빠져 있었습니다. `git merge-base --is-ancestor` 로 확인한 뒤 merge 했습니다(`cc4d1a2d`). 그 뒤 V02·V05·V16~V20·V26·V27 을 다시 실행해 PASS 를 확인했습니다.
+
+### D5. 설치 직후 DB 복원 불가(V36 1차 FAIL)
+* **증상**: README 대로 `install` 후 `restore.sh db` 를 실행하면 항상 `이미 테이블 45개 — 덮어쓰지 않는다` 로 거부됐습니다. install 이 Spring 을 띄우고 JPA 가 빈 테이블을 만들기 때문에, 문서에 적힌 순서로는 복원이 절대 성공할 수 없었습니다.
+* **원인**: `restore_db` 의 "빈 DB" 판정이 "public 테이블 0개"였습니다.
+* **수정(TDD)**: `test_restore_db_allows_only_fresh_install` 로 RED 를 확인한 뒤 구현했습니다. "users 에는 관리자 1명 이하, 그 밖의 public·rag·ai 테이블은 모두 0행"일 때만 새 설치로 봅니다. 이때 spring·fastapi 를 멈추고 스키마를 초기화한 뒤 `pg_restore --single-transaction` → `start.sh` 순서로 진행합니다. 사용자 데이터가 하나라도 있으면 계속 거부합니다. 처음 구현에서는 initdb 가 만든 `rag.document_chunk` 가 덤프와 겹쳐 단일 트랜잭션이 중단될 위험을 놓쳤고, 실행 전에 발견해 rag·ai 스키마까지 포함하도록 고쳤습니다(커밋 `e52a0e11`).
+* **재검증**: V36 PASS(정상 복원 + 데이터 있는 DB 거부).
 
 ### D4. README 문서 오류
 * `scripts/backup.sh` 를 인자 없이 쓰도록 적었지만 실제로는 하위 명령(`db`, `storage`, …)이 필요했습니다. 실행해서 확인한 명령으로 고쳤습니다.
@@ -95,7 +102,7 @@ API 통합 테스트 세부(기존 25 케이스 재실행): **PASS 25 / FAIL 0 /
 README·`docs/handover`·`docs/adr`·`docs/android` 의 상대 링크와 같은 파일 안 앵커 103개를 확인했고, 깨진 링크는 0개입니다([link-check.log](evidence/link-check.log)).
 
 ## 7. GitHub 원격 clone 재현(V30)
-push 는 보안 게이트(SECURITY_AUDIT §3: 이력에 기존 공개 비밀 존재) 때문에 사용자 승인을 기다리고 있습니다. 승인 후 실행하고 결과를 FINAL_REPORT 에 기록합니다.
+독립 이력(ADR-0006)으로 재구성한 local-main 을 push 한 뒤, `C:/sblm-v30` 에 GitHub 에서 새로 clone 해 격리 프로젝트 `sblm-v30`(새 볼륨, 이미지 `sblm-v30/*:local`)로 처음부터 다시 검증했습니다. 결과는 V30·V36·V37 행에 있습니다. 1차 install 은 기본 포트(8088·8443)를 이 PC 의 다른 스택이 쓰고 있어 사전 점검에서 멈췄고(컨테이너 생성 0, 데이터 변경 없음), README 23장의 안내대로 포트를 바꾼 뒤 성공했습니다. 문서에 적힌 복구 경로가 실제로 동작함을 확인한 것입니다.
 
 ## 8. 정리
 검증용 리소스는 모두 `sblm-verify` 이름으로 격리되어 있습니다. 정리할 때는 사용자 확인 후 프로젝트 단위로 지웁니다(`docker compose -p sblm-verify down` — 볼륨 삭제는 별도 승인).

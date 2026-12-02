@@ -1,0 +1,65 @@
+## remote branches BEFORE cleanup (30)
+4db38372 LLM-clean
+b0da9427 android-features
+7f19a7e3 android-main
+65387bf2 backend
+5be065b4 fastapi
+2c4ef951 feature/ai-gateway-scheduler
+6b645555 feature/android-learning-navigator
+369e4db7 feature/android-native-study-productivity
+b1d95624 feature/android-pdf-quiz-ranking-finalize
+e17b4b44 feature/android-portable
+b70b99ad feature/android-stomp-jwt
+b6e790fb feature/android-v1.5
+98c07b7a feature/android-v1.6
+13dae5e4 feature/exhibit-test-accounts
+87e973b8 feature/hotfix-inquiry-password-reset
+e8ae3239 feature/learning-loop-ai07
+f9c878f5 feature/learning-loop-ec2
+1f19e937 feature/material-quiz-ranking
+fef3ba04 feature/planner-remove-detail-tabs
+424bb534 feature/portable-docker
+f991ef2a feature/security-stomp-jwt
+48b000b5 feature/studybridge-unified
+c005e291 feature/timer-sync-legacy-archive-cleanup
+b2b7040c features/utopia
+cbbc850e fix/android-release-notes-gate
+4d0902e6 frontend
+2daff22b integration/android-features-to-main
+711f7003 integration/llm-clean-to-main
+e52a0e11 local-main
+751b1cb9 main
+
+## remote branches AFTER cleanup (23)
+4db38372 LLM-clean
+b0da9427 android-features
+7f19a7e3 android-main
+65387bf2 backend
+5be065b4 fastapi
+6b645555 feature/android-learning-navigator
+369e4db7 feature/android-native-study-productivity
+b1d95624 feature/android-pdf-quiz-ranking-finalize
+e17b4b44 feature/android-portable
+b70b99ad feature/android-stomp-jwt
+b6e790fb feature/android-v1.5
+98c07b7a feature/android-v1.6
+e8ae3239 feature/learning-loop-ai07
+f9c878f5 feature/learning-loop-ec2
+fef3ba04 feature/planner-remove-detail-tabs
+424bb534 feature/portable-docker
+f991ef2a feature/security-stomp-jwt
+48b000b5 feature/studybridge-unified
+cbbc850e fix/android-release-notes-gate
+4d0902e6 frontend
+2daff22b integration/android-features-to-main
+e52a0e11 local-main
+751b1cb9 main
+
+## local branches (unchanged)
+android-features f1caa8bc
+backup/local-main-merged-20261202 1533f8f0
+feature/android-pdf-quiz-ranking-finalize b1d95624
+feature/android-screenshare-port f6baa8f6
+feature/planner-remove-detail-tabs fef3ba04
+local-main e52a0e11
+main d5624760

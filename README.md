@@ -341,7 +341,7 @@ flowchart LR
 | pgvector 확인 | `select extversion from pg_extension where extname='vector';` → `0.8.2` |
 | 테이블 개수 | `select table_schema, count(*) from information_schema.tables where table_schema in ('public','ai','rag') and table_type='BASE TABLE' group by 1;` |
 | 덤프 형식 확인 | `pg_restore -l <파일> \| head` (Format: CUSTOM 이면 `pg_restore`, 평문 SQL 이면 `psql -f`) |
-| 덤프 복원 | `scripts/restore.sh db <덤프파일>` — **비어 있는 로컬 DB 에만** 씁니다. RDS 로의 복원은 스크립트가 거부합니다 |
+| 덤프 복원 | `scripts/restore.sh db <덤프파일>` — **데이터 없는 새 설치 로컬 DB 에만** 씁니다(데이터가 있으면 거부). RDS 로의 복원은 스크립트가 거부합니다 |
 | 합성 샘플 데이터 | [Release `local-v1.0.0`](https://github.com/kim-119/studyBridge/releases/tag/local-v1.0.0) 의 `studybridge-sample-synthetic.dump`(테스트 계정 @portable.test 14개, 토큰·관리자 행 제거) — 아래 13.1 |
 | 표준 스키마 SQL | `ops/studybridge/database/init/*.sql` (DDL 54테이블·DCL·Seed, 데이터 없음) |
 
@@ -354,7 +354,8 @@ sha256sum -c SHA256SUMS --ignore-missing          # studybridge-sample-synthetic
 scripts/restore.sh db studybridge-sample-synthetic.dump   # 새로 설치한(빈) DB 에만
 ```
 PowerShell 에서는 `curl.exe -LO …` 를 쓰고, 체크섬은 `Get-FileHash .\studybridge-sample-synthetic.dump -Algorithm SHA256` 으로 `SHA256SUMS` 와 비교합니다.
-덤프에는 관리자 행이 없습니다. 복원 후 Spring 이 다시 시작될 때 `.env` 의 `ADMIN_EMAIL`·`ADMIN_INITIAL_PASSWORD` 로 관리자를 만듭니다. 시연 계정(@portable.test)의 비밀번호는 공개하지 않으며, 관리자 화면에서 재설정해 씁니다.
+`restore.sh db` 는 **새로 설치해 데이터가 없는 DB**(관리자 1명만 있는 상태)를 알아보고, 앱을 멈춘 뒤 스키마를 비우고 복원한 다음 다시 시작합니다. 사용자 데이터가 하나라도 있는 DB 는 덮어쓰지 않고 거부합니다(2026-12-02 실측: 정상 복원 PASS, 데이터 있는 DB 거부 PASS).
+덤프에는 관리자 행이 없습니다. 복원 후 Spring 이 다시 시작될 때 `.env` 의 `ADMIN_EMAIL`·`ADMIN_INITIAL_PASSWORD` 로 관리자를 만듭니다(실측: 로그인 200). 시연 계정(@portable.test)의 비밀번호는 공개하지 않으며, 관리자 화면에서 재설정해 씁니다.
 
 **스키마 기준 수치와 차이**(2026-12-02 빈 볼륨에서 실측. 자세한 내용은 [docs/handover/DEPLOYMENT_VALIDATION.md](docs/handover/DEPLOYMENT_VALIDATION.md))
 | 출처 | 스키마 | 테이블 | 컬럼 |
@@ -526,7 +527,7 @@ scripts/restore.sh storage backups/<시각>
 scripts/minio/check-db-keys.sh             # DB 가 가리키는 파일이 MinIO 에 모두 있는지
 ```
 2026-12-02 실측: `backup.sh db`·`storage`·`verify-backup` 이 PASS 했고, 백업 덤프를 새 DB 에 복원했을 때 테이블 12개의 행 수가 원본과 일치했습니다.
-`restore.sh db` 는 **비어 있는 DB** 에만 복원합니다. 이미 데이터가 있는 DB 에 복원하려고 기존 볼륨을 지우는 일은 하지 마세요. 새 서버에 설치한 뒤 복원하는 것이 원칙입니다.
+`restore.sh db` 는 **데이터가 없는 새 설치 DB** 에만 복원합니다(관리자 1명뿐인 상태는 허용). 이미 데이터가 있는 DB 에 복원하려고 기존 볼륨을 지우는 일은 하지 마세요. 새 서버에 설치한 뒤 복원하는 것이 원칙입니다.
 `backups/` 는 Git 에 올라가지 않습니다. 실사용자 데이터가 든 백업은 외부에 공유하지 마세요.
 
 ## 26. 버전 업데이트 방법

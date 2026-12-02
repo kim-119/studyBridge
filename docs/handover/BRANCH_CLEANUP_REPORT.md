@@ -1,7 +1,9 @@
 # BRANCH_CLEANUP_REPORT — 브랜치 정리 (2026-12-02)
 
-## 현재 상태: **삭제 실행 안 함(승인 대기)**
-지시사항에 따라 브랜치 정리는 `local-main` 이 GitHub 에 반영되고 검증된 **이후에만** 합니다. 이 보고서를 작성한 시점에는 push 가 보안 게이트(SECURITY_AUDIT §3)에 걸려 사용자 승인을 기다리고 있으므로, **어떤 브랜치도 삭제하지 않았습니다.**
+## 결과: **원격 7개 삭제 완료**(2026-12-02, local-main push·V30 검증 이후) — 원격 브랜치 30 → 23, 로컬 브랜치 변경 0
+삭제 직전에 조건을 브랜치마다 다시 확인했습니다([evidence/cleanup-precheck.txt](evidence/cleanup-precheck.txt)): main 조상 여부 Y, main 밖 커밋 0, 열린 PR 0, 워크플로 트리거 0, `.github`·`scripts`·`ops` 참조 0(main·LLM-clean·android-main·android-features·local-main 기준), 백업 bundle 에 SHA 존재.
+삭제는 `git push origin --delete <브랜치>` 로만 했습니다(force·`branch -D` 없음). 이후 열린 PR 4개, 기본 브랜치 `main`, Actions(새 실행 0)가 그대로임을 확인했습니다. 전후 목록: [evidence/branches-before-after.txt](evidence/branches-before-after.txt).
+로컬 브랜치 7개(`main`, `android-features`, `feature/android-pdf-quiz-ranking-finalize`, `feature/android-screenshare-port`, `feature/planner-remove-detail-tabs`, `local-main`, `backup/local-main-merged-20261202`)는 삭제된 원격 7개와 대응하는 것이 없어 그대로 두었습니다.
 
 ## 1. 삭제 후보(DELETE, 7개) — main 에 완전히 병합, 고유 커밋 0, CI 트리거 아님, 열린 PR 없음, CI·스크립트·ops 참조 0건
 > `fastapi` 는 처음에 후보였지만 `ci.yml` 의 push 트리거 브랜치로 확인돼 KEEP 으로 바꿨습니다.
@@ -15,7 +17,7 @@
 | `feature/timer-sync-legacy-archive-cleanup` | 원격 | c005e291 | 2026-10-28 | main | 0 | 병합 완료 | `git push origin c005e291:refs/heads/feature/timer-sync-legacy-archive-cleanup` |
 | `features/utopia` | 원격 | b2b7040c | 2026-05-28 | main | 0 | 초기 실험 브랜치, 병합 완료 | `git push origin b2b7040c:refs/heads/features/utopia` |
 
-모든 SHA 는 백업 bundle(`C:\Users\YJU\StudyBridge-Backups\pre-local-main-20261202\`)에도 들어 있습니다. 복구 예: `git fetch <bundle> <sha>` 후 위 명령.
+모든 SHA 는 백업 bundle(`C:\Users\YJU\StudyBridge-Backups\pre-local-main-20261202\studybridge-pre-local-main-backup.bundle`)에도 있습니다(`git bundle list-heads` 로 확인). 원격 객체가 정리된 뒤라면 `git fetch <bundle> refs/remotes/origin/<브랜치>:refs/heads/<브랜치>` 로 받은 다음 위의 push 명령을 실행하면 됩니다.
 
 ## 2. 보존(KEEP) — 이유
 * `main`(기본·AWS 운영), `local-main`(Local), `LLM-clean`(운영 배포 `cd.yml`, PR base), `android-main`·`android-features`(Android CI/Release, PR base), `backend`·`frontend`·`fastapi`(`ci.yml` 트리거)
@@ -34,8 +36,8 @@
 | `feature/portable-docker`, `feature/studybridge-unified`, `feature/android-portable` | local-main 에 포함 | local-main 이 원격에서 검증된 뒤 삭제할 수 있지만, 인수인계 보고서들이 이 브랜치 이름을 참조하므로 보존을 권장합니다 |
 | 로컬 `feature/android-screenshare-port` | upstream 없음 | 사용자 확인 필요(UNKNOWN) |
 
-## 4. 실행 계획(승인 후)
-1. `local-main` push 와 원격 clone 검증(V30)을 마칩니다.
-2. §1 의 7개 원격 브랜치를 하나씩 `git push origin --delete <브랜치>` 로 지웁니다. **`git push --force`, `git branch -D` 는 쓰지 않습니다.**
-3. `git fetch --prune` 후 결과를 이 문서에 기록합니다.
-4. GitHub 기본 브랜치는 `main` 그대로 둡니다.
+## 4. 실행 기록
+1. local-main push(`08431cf6`) → V30(GitHub clone) PASS → Release `local-v1.0.0` 생성
+2. 조건 재확인(위 표) → 7개 `git push origin --delete`
+3. `git fetch --prune` → 원격 23개, 운영 브랜치 SHA 불변 확인
+4. GitHub 기본 브랜치 `main` 유지 확인

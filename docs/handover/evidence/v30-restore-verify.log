@@ -1,0 +1,16 @@
+## pg_restore errors in log: 0
+## row counts restored (V30) vs sanitized source (relclean)
+blogs=9 document_chunk=7 folders=5 group_chat_messages=9 group_studies=9 group_study_join_applications=5 group_study_members=14 learning_loop_events=4 material_study_note_analysis=14 material_summaries=4 materials=19 planners=9 timers=5 users=15 
+blogs=9 document_chunk=7 folders=5 group_chat_messages=9 group_studies=9 group_study_join_applications=5 group_study_members=14 learning_loop_events=4 material_study_note_analysis=14 material_summaries=4 materials=19 planners=9 timers=5 users=14 
+only in V30: ['users=15']
+only in source: ['users=14']
+## admin re-created by Spring + login with .env password
+admin login HTTP 200 access token present: True
+## NEGATIVE: second restore on a DB that now has data must be refused
+RC=1
+ Container sblm-v30-postgres-1 Running 
+ Container sblm-v30-postgres-1 Waiting 
+ Container sblm-v30-postgres-1 Healthy 
+[18:08:01] 새 설치 판별: 관리자 외 사용자 14명, 다른 테이블 행 114개
+[18:08:01] ERROR 대상 DB 에 이미 테이블 45개와 사용자 데이터가 있다 — 덮어쓰지 않는다(새로 설치한 서버에서 다시 시도)
+RC=1

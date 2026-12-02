@@ -1,0 +1,8 @@
+branch|sha|merged_into_main|not_in_main|open_pr|wf_trigger_literal|refs_ci_scripts_ops|in_bundle|verdict
+integration/llm-clean-to-main|711f7003|Y|0|0|0|0|1|DELETE
+feature/hotfix-inquiry-password-reset|87e973b8|Y|0|0|0|0|1|DELETE
+feature/ai-gateway-scheduler|2c4ef951|Y|0|0|0|0|1|DELETE
+feature/exhibit-test-accounts|13dae5e4|Y|0|0|0|0|1|DELETE
+feature/material-quiz-ranking|1f19e937|Y|0|0|0|0|1|DELETE
+feature/timer-sync-legacy-archive-cleanup|c005e291|Y|0|0|0|0|1|DELETE
+features/utopia|b2b7040c|Y|0|0|0|0|1|DELETE
