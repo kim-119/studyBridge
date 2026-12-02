@@ -27,3 +27,12 @@ apk-old-e17b4b44: TURN=1 AI_KEY=0 AWS_KEY=0 GCP_KEY=0 PRIVATE_KEY_BLOCK=0   -> N
 apk-new-local-main: TURN=0 AI_KEY=0 AWS_KEY=0 GCP_KEY=0 PRIVATE_KEY_BLOCK=0
 evidence: TURN=0 AI_KEY=0 AWS_KEY=0 GCP_KEY=0 PRIVATE_KEY_BLOCK=0
 ## S9 sensitive file types tracked: none
+commit d2bb70a2 full-tree findings=0
+commit 1c61291a full-tree findings=0
+commit 5dbed177 full-tree findings=0
+## NOTE — partial-scan correction
+A history scan run against the worktree mount (C:\sb-local-main, whose .git is a pointer file) reported
+"no leaks found in partial scan" -> invalid. Re-run against the main repository mount:
+  gitleaks git --log-opts=local-main : "2 commits scanned" (3rd commit 1c61291a is deletion-only), no leaks
+  positive control, same method on backup/local-main-merged-20261202 : leaks found: 23  (method works)
+  + full-tree scan of every commit (above): 0 / 0 / 0
