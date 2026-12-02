@@ -17,7 +17,7 @@
 | Android 앱 API 주소 | 빌드 시 `https://studybridge.co.kr` | 빌드 시 `VITE_API_BASE_URL=https://<서버>:8443`(portable 프로파일) | ✅ | P6-10·11, W00~W15 |
 | Android 자체 업데이트(APK 배포) | S3 `android/latest/version.json` | 메타 없음 → `/api/app/version` 404 NO_RELEASE(앱은 차단 안 함) | ⚠️ 동작 영향 없음, 배포 기능은 미구성 | W02 |
 | OpenVidu + coturn(화상·화면공유) | EC2 공인 IP | `--profile media`(Linux+공인 IP 필요) | ❌ Windows 불가 | D05 BLOCKED |
-| TURN 주소(웹 하드코딩 EC2 IP `StudyRoom.jsx`, 모바일 `VITE_TURN_*` 기본값) | EC2 | 코드 수정 필요 | ❌ 미변경 | 감사 |
+| TURN 주소(local-main: 웹·모바일 모두 빌드 변수 `VITE_TURN_HOST`·`VITE_TURN_USERNAME`·`VITE_TURN_CREDENTIAL`, 하드코딩 제거) | EC2 | 코드 수정 필요 | ❌ 미변경 | 감사 |
 | OpenAI(`OPENAI_API_KEY`) | 외부 | 비어 있으면 일부 강등, 화면공유 AI 답변 불가 | ❌ 외부 서비스 | 감사 |
 | Tavily(`TAVILY_API_KEY`) | 외부 | 비어 있으면 웹 근거 생략(Wikipedia·OpenAlex 로 진행) | ⚠️ | 감사 |
 | Gmail SMTP(비밀번호 찾기) | 외부 | 비어 있으면 503 MAIL_NOT_CONFIGURED. 아무 SMTP 서버로 대체 가능 | ⚠️ 설정만 | 감사 |

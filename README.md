@@ -290,7 +290,7 @@ git log -1 --oneline       # 최신 커밋이 보이면 정상
 | 주소·포트 | `SB_PUBLIC_HOST`, `SB_HTTPS_PORT`, `SB_HTTPS_BIND`, `SB_HTTP_PORT`, `SB_HTTP_BIND` | 웹·Android·파일 URL 공통 주소 |
 | 파일 저장(S3 호환) | `SB_MINIO`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_BUCKET`, `AWS_REGION`, `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` | MinIO 모드에서 `AWS_*` 는 **MinIO 앱 계정**입니다 |
 | 메일(선택) | `SMTP_HOST` `SMTP_PORT` `SMTP_USERNAME` `SMTP_PASSWORD` `SMTP_FROM` | 비어 있으면 비밀번호 찾기만 503 |
-| 화상(선택) | `OPENVIDU_SECRET` `OPENVIDU_PUBLICURL` `TURN_*`, 프론트 빌드 시 `VITE_TURN_HOST` `VITE_TURN_USERNAME` `VITE_TURN_CREDENTIAL` | Linux + 공인 IP 전용 |
+| 화상(선택) | `OPENVIDU_SECRET` `OPENVIDU_PUBLICURL` `TURN_*`, 프론트·APK 빌드 시 `VITE_TURN_HOST`(형식 `호스트:포트`, 예 `192.168.0.10:3478`) `VITE_TURN_USERNAME` `VITE_TURN_CREDENTIAL` — 웹·Android 공통, 셋 다 있을 때만 TURN. Portable `-Build` 이미지에는 전달되지 않아 STUN 만 씀 | Linux + 공인 IP 전용 |
 | 인증서 | `SB_TLS`(1=HTTPS 진입점) | 인증서 파일은 `ops/portable/tls/` |
 | 관리자 | `ADMIN_EMAIL`, `ADMIN_INITIAL_PASSWORD` | 최초 1회 생성 |
 | 이미지 | `SB_REGISTRY_NAMESPACE`, `SB_*_TAG` | `-Build` 를 쓰면 자동으로 `studybridge-local/*:local` 이 됩니다 |

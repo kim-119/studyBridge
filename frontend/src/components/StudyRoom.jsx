@@ -34,6 +34,7 @@ import { useMediaLinkHealth } from '../hooks/useMediaLinkHealth';
 import { VIDEO_PLAYBACK } from '../utils/videoPlayback';
 import { MEDIA_LINK, describeMediaIssue, recordSubscribeResult } from '../utils/mediaHealth';
 import { isTrackForSelectedCamera } from '../utils/cameraSelection';
+import { STUDYBRIDGE_ICE_SERVERS } from '../utils/webrtc/iceServers';
 
 // 토론 섹션(1차 의견/서로 피드백/보완 답변)을 "에이전트별 독립 카드"로 재그룹핑한다.
 // - 기존 렌더는 섹션 중심(한 카드에 모든 에이전트가 섞임)이라 에이전트별 사고가 구분되지 않았다.
@@ -116,22 +117,9 @@ const forceOpenViduWssTransport = (openviduInstance) => {
 
 
 // 원격 WebRTC 미디어를 위한 TURN relay(브라우저측 iceServers).
-//  · local-main: 운영 TURN 자격증명 하드코딩을 제거했다(docs/handover/SECURITY_AUDIT.md).
-//  · 빌드 시 Vite 환경변수로 주입한다(없으면 STUN 만 사용 — 같은 LAN 안에서는 대부분 충분).
-//      VITE_TURN_URLS=turn:<서버>:3478?transport=udp,turn:<서버>:3478?transport=tcp
-//      VITE_TURN_USERNAME=<coturn 사용자>   VITE_TURN_CREDENTIAL=<coturn 비밀번호>
-const STUDYBRIDGE_TURN_URLS = String(import.meta.env.VITE_TURN_URLS || '')
-  .split(',').map((u) => u.trim()).filter(Boolean);
-const STUDYBRIDGE_TURN_ICE_SERVERS = [
-  { urls: String(import.meta.env.VITE_STUN_URL || 'stun:stun.l.google.com:19302') },
-  ...(STUDYBRIDGE_TURN_URLS.length && import.meta.env.VITE_TURN_USERNAME && import.meta.env.VITE_TURN_CREDENTIAL
-    ? [{
-      urls: STUDYBRIDGE_TURN_URLS,
-      username: String(import.meta.env.VITE_TURN_USERNAME),
-      credential: String(import.meta.env.VITE_TURN_CREDENTIAL),
-    }]
-    : []),
-];
+//  · 웹·모바일이 같은 설정을 쓰도록 utils/webrtc/iceServers.js 하나에서 만든다(빌드 시 VITE_TURN_HOST=<호스트:포트>,
+//    VITE_TURN_USERNAME, VITE_TURN_CREDENTIAL — 셋 다 있을 때만 TURN, 없으면 STUN 만. 소스에 자격증명을 두지 않는다).
+const STUDYBRIDGE_TURN_ICE_SERVERS = STUDYBRIDGE_ICE_SERVERS;
 
 // OpenVidu token은 URL 전체가 인증 토큰이므로 원본 그대로 사용한다.
 // HTTPS 운영환경에서는 token 문자열이 아니라 실제 WebSocket transport만 wss:// 로 보정한다.
@@ -1560,7 +1548,7 @@ export default function StudyRoom({ study, onClose: closeRoom, selectedCamera, s
         // 브라우저가 coturn TURN relay를 ICE 후보로 쓰도록 강제 주입(원격 미디어 NAT traversal).
         try {
           OVInstance.setAdvancedConfiguration({ iceServers: STUDYBRIDGE_TURN_ICE_SERVERS });
-          console.info('[StudyRoomOV] iceServers:set', { turn: STUDYBRIDGE_TURN_URLS.length > 0 });
+          console.info('[StudyRoomOV] iceServers:set', { turn: STUDYBRIDGE_TURN_ICE_SERVERS.length > 1 });
         } catch (e) {
           console.warn('[StudyRoomOV] iceServers:set-failed', e?.message || e);
         }

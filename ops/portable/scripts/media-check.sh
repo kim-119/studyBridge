@@ -22,7 +22,7 @@ preflight() {
   chk "OPENVIDU_SECRET" "[ -n \"${OPENVIDU_SECRET:-}\" ] && [ \"${OPENVIDU_SECRET#change-me}\" = \"${OPENVIDU_SECRET:-}\" ]" "랜덤 값"
   chk "OPENVIDU_PUBLICURL(https://<도메인 또는 IP>:<포트>)" "echo \"${OPENVIDU_PUBLICURL:-}\" | grep -Eq '^https://[^/]+' && ! echo \"${OPENVIDU_PUBLICURL:-}\" | grep -q example.com" "브라우저·앱이 접근하는 공개 주소"
   for p in 3478 49160 49200; do chk "UDP $p 미사용" "! (command -v ss >/dev/null && ss -lun | awk '{print \$4}' | grep -Eq \"[:.]$p\$\")" "다른 TURN 서버가 사용 중"; done
-  warn "클라이언트 TURN 설정: 웹 StudyRoom.jsx 는 EC2 TURN 주소가 하드코딩돼 있고, Android 는 빌드 시 VITE_TURN_HOST/USERNAME/CREDENTIAL(기본 EC2)을 쓴다 — 새 서버로 화상을 쓰려면 웹 코드 수정·프론트 재빌드와 APK 재빌드가 필요(AWS_DEPENDENCIES.md)"
+  warn "클라이언트 TURN 설정: 웹·Android 모두 빌드 시 VITE_TURN_HOST(<호스트:포트>)·VITE_TURN_USERNAME·VITE_TURN_CREDENTIAL 이 셋 다 있을 때만 TURN 을 쓰고 없으면 STUN 만 쓴다. Portable frontend 이미지(-Build)에는 이 값이 전달되지 않으므로 화상에 TURN 이 필요하면 프론트·APK 를 이 변수로 다시 빌드해야 한다(AWS_DEPENDENCIES.md)"
   [ "$ok" = 1 ] || die "사전 점검 실패 — 일반 서비스에는 영향 없음(화상만 불가)"
 }
 

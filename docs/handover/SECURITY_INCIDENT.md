@@ -8,7 +8,7 @@
 ## 1. GitHub Public 저장소(origin/main 이력)의 인증정보
 | # | 종류 | 최초 검출 커밋(날짜) | 위치 | 현재 main 트리 | 영향 범위 | 교체·폐기 방법 | 긴급도 |
 |---|---|---|---|---|---|---|---|
-| I-1 | **AWS 액세스 키**(+ 같은 파일의 API 키) | `ff9b7999`(2026-06-11) | `fastapi/.env` | 없음(`577b8a6f` 에서 삭제, 이력에 남음) | 해당 IAM 사용자 권한 전체(S3 객체 읽기·쓰기·삭제 등), 과금 | IAM 콘솔 → 해당 액세스 키 **비활성화 → 새 키 발급 → 서버 비밀 파일 교체 → 기존 키 삭제**. CloudTrail 에서 2026-06-11 이후 비정상 사용 확인 | **긴급** |
+| I-1 | **AWS 액세스 키**(+ 같은 파일의 Tavily·OpenAlex API 키, DB 비밀번호·DB 접속 URL) | `ff9b7999`(2026-06-11) | `fastapi/.env` | 없음(`577b8a6f` 에서 삭제, 이력에 남음) | 해당 IAM 사용자 권한 전체(S3 객체 읽기·쓰기·삭제 등), 과금 | IAM 콘솔 → 해당 액세스 키 **비활성화 → 새 키 발급 → 서버 비밀 파일 교체 → 기존 키 삭제**. CloudTrail 에서 2026-06-11 이후 비정상 사용 확인 | **긴급** |
 | I-2 | **개인키(PEM)** | `57a32a2f`(2026-06-08) | `fastapi/studybridge2026.pem` | 없음(`577b8a6f` 삭제) | EC2 키페어라면 해당 인스턴스 SSH 접근 | EC2 키페어면 새 키페어 생성 → `~/.ssh/authorized_keys` 교체 → 구 키 제거. 다른 용도면 해당 인증서·키 폐기 | **긴급** |
 | I-3 | GCP(Google) API 키 ×2 | `ec84714d`(2026-05-27) | `fastapi/main.py` | 없음(`626e2c76` 삭제) | 해당 키에 허용된 Google API 사용·과금 | Google Cloud 콘솔 → 사용자 인증 정보 → 키 삭제 또는 재생성 + API·리퍼러 제한 | 높음 |
 | I-4 | 운영 TURN(coturn) 장기 자격증명 | `b72a4830`(2026-06-24) | `frontend/src/components/StudyRoom.jsx`, `frontend/src/utils/webrtc/iceServers.js` | **있음** | 누구나 운영 TURN 을 릴레이로 사용(대역폭·과금·남용) | coturn 비밀번호 교체 + 시간제한 자격증명(`--use-auth-secret`, Spring 발급) 구조로 전환 — `ops/studybridge/docs/TURN_CREDENTIAL_REMEDIATION.md`. 공개 frontend 이미지(`kimdohyen/studybridge-frontend:4db38372`)와 운영 APK 에도 포함 | **긴급** |
