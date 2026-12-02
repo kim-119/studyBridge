@@ -149,51 +149,16 @@ StudyBridge는 이 흐름을 **업로드한 학습 자료 하나를 중심으로
 
 ## 5. 전체 시스템 아키텍처
 
-```mermaid
-flowchart LR
-  subgraph Client["Client"]
-    WEB["Web Browser<br/>React SPA"]
-    MWEB["Mobile Web<br/>m.studybridge.co.kr"]
-    APP["Android App<br/>Capacitor + Native"]
-  end
+| 계층 | 구성 | 역할 |
+|---|---|---|
+| 클라이언트 | 웹 브라우저(React SPA) · 모바일 웹 · Android 앱(Capacitor) | HTTPS 로 서비스 접속, 그룹 화상은 WebRTC |
+| 웹 · API (AWS EC2) | Nginx(TLS · 정적 파일 · `/api` 프록시) · Spring Boot(REST · SSE · STOMP · JWT) | 화면 제공, 업무 API, 실시간 채팅 · 스트리밍 |
+| 실시간 화상 (AWS EC2) | OpenVidu 2.30 · coturn | 그룹스터디 화상 · 화면공유 |
+| 데이터 | RDS PostgreSQL + pgvector · Redis 7 · S3 | 업무 데이터 · 벡터, 캐시 · 세션, 파일 |
+| AI (학교 GPU 서버 AI07) | FastAPI(PRIMARY) · Ollama(Qwen LLM · Qwen-VL) | 학습메이트 · 퀴즈 · 요약 · 비전, EC2 의 보조 FastAPI 로 장애 전환 |
+| 외부 API | OpenAI · SMTP | 응답 검증 · 비전 답변 지원, 비밀번호 재설정 메일 |
 
-  subgraph EC2["AWS EC2 (Ubuntu)"]
-    NGINX["Nginx<br/>TLS · 정적 dist · /api 프록시"]
-    SPRING["Spring Boot :8080<br/>REST · SSE · STOMP · JWT"]
-    REDIS[("Redis 7<br/>캐시·랭킹·세션 잠금")]
-    OV["OpenVidu 2.30 :4443"]
-    TURN["coturn<br/>TURN relay"]
-    FA2["FastAPI :8000<br/>SECONDARY(예비)"]
-    TUN["127.0.0.1:18000<br/>reverse SSH tunnel"]
-  end
-
-  subgraph GPU["AI Server ai07 (GPU, 외부)"]
-    FA1["FastAPI hotfix_main<br/>PRIMARY"]
-    OLLAMA["Ollama<br/>Qwen LLM / Qwen-VL"]
-  end
-
-  subgraph AWS["AWS Managed"]
-    RDS[("RDS PostgreSQL")]
-    S3[("S3<br/>자료 · APK")]
-  end
-
-  EXT["External APIs<br/>OpenAI · SMTP"]
-
-  WEB & MWEB & APP -->|HTTPS| NGINX
-  NGINX -->|/api, /ws-group| SPRING
-  NGINX -->|/openvidu| OV
-  APP -. WebRTC .-> TURN
-  WEB -. WebRTC .-> TURN
-  SPRING --> RDS
-  SPRING --> REDIS
-  SPRING --> S3
-  SPRING --> OV
-  SPRING -->|WebClient · Bearer| TUN --> FA1
-  SPRING -.->|failover| FA2
-  FA1 --> OLLAMA
-  FA1 --> EXT
-  SPRING --> EXT
-```
+네트워크 연결 구조는 [6. AWS 네트워크 구성도](#6-aws-네트워크-구성도)에 그림으로 정리했습니다.
 
 - **EC2와 AI 서버는 역할이 다릅니다.** EC2는 웹·API·DB 연결·영상 서버를 담당하고, LLM 추론은 별도 GPU 서버(ai07)의 FastAPI + Ollama가 담당합니다. AI 기능을 이용하는 운영 환경에서는 EC2의 `docker compose` 구성과 별도 AI 서버 연동을 함께 설정합니다.
 - 브라우저의 AI 요청은 Spring API를 통해 전달되며, Spring은 PRIMARY(ai07) → SECONDARY(EC2 :8000) 순서의 장애 전환(failover) 구조를 제공합니다.
@@ -202,6 +167,8 @@ flowchart LR
 ## 6. AWS 네트워크 구성도
 
 ![StudyBridge AWS 운영 네트워크 구성도: 웹·앱 사용자가 HTTPS 로 EC2(Nginx·React·Spring Boot)에 접속하고, Spring 이 RDS·Redis·S3·OpenVidu 를 사용하며, AI 요청은 역방향 SSH 터널로 학교 AI07 GPU 서버에 전달되고 장애 시 보조 FastAPI·OpenAI 로 대체되는 구조](docs/images/aws-production-network-topology.svg)
+
+모바일에서는 이미지를 누르면 원본 크기로 볼 수 있습니다.
 
 | 구간 | 연결 |
 |---|---|
