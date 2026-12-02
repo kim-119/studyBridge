@@ -78,7 +78,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 ```
 
 ## 9. 남은 인수인계 과제
-1. **[긴급·운영]** SECURITY_INCIDENT I-1(AWS 키)·I-2(PEM)·I-4(TURN) 교체, D-1(Drive "제출금지" 폴더 링크 공유) 해제 — 절차·영향도: [SECURITY_ROTATION_PLAN.md](SECURITY_ROTATION_PLAN.md)
+1. **[긴급·운영]** SECURITY_INCIDENT I-1(AWS 키)·I-2(PEM)·I-4(TURN) 교체, D-1(Drive "제출금지" 폴더)·**D-4(Drive 의 TURN 포함 "로컬 전용 APK.apk")** 링크 공유 해제, D-5(Docker ZIP) 내용 확인 — 절차·영향도: [SECURITY_ROTATION_PLAN.md](SECURITY_ROTATION_PLAN.md)
 2. AI 실제 추론 검증(GPU PC + 모델) — NOT TESTED
 3. Android 실기기에서 Portable APK 설치·접속 검증 — NOT TESTED
 4. 그룹 화상: Linux + 공인 IP 에서 `--media` 와 TURN 빌드 변수로 검증 — BLOCKED(Windows)
