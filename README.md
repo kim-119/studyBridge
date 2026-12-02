@@ -10,12 +10,6 @@
 
 2026학년도 캡스톤디자인 | 개발 기간 2026.04 – 2026.11 | Web + Android
 
-[![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)](frontend/package.json)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2.4-6DB33F?logo=springboot&logoColor=white)](backend/build.gradle)
-[![FastAPI](https://img.shields.io/badge/FastAPI-Python%203.12-009688?logo=fastapi&logoColor=white)](fastapi/requirements.txt)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%2F%20RDS-4169E1?logo=postgresql&logoColor=white)](docker-compose.yml)
-[![Android](https://img.shields.io/badge/Android-Capacitor%208-3DDC84?logo=android&logoColor=white)](android/)
-
 [서비스 바로가기](https://studybridge.co.kr) · [Android 앱 받기](https://studybridge.co.kr/app) · [GitHub](https://github.com/kim-119/studyBridge) · [프로젝트 상세 문서 및 개발 기록 — Notion](https://app.notion.com/p/31b7afa8e3c98059944cd3577c508b47?v=31b7afa8e3c980fb99d8000c7c053947) · [최종 프로젝트 산출물 — Google Drive](https://drive.google.com/drive/folders/1EIJt0_i7rGLPa4L_gNQeLois1nQrECDu?hl=ko)
 
 </div>
@@ -25,15 +19,20 @@
 ## 목차
 
 1. [프로젝트 소개](#1-프로젝트-소개)
-2. [주요 기능](#2-주요-기능)
-3. [기술 스택](#3-기술-스택)
-4. [시스템 아키텍처](#4-시스템-아키텍처)
-5. [디렉터리 구조](#5-디렉터리-구조)
-6. [시작하기](#6-시작하기)
-7. [환경변수](#7-환경변수)
-8. [개발 및 배포 안내](#8-개발-및-배포-안내)
-9. [문서](#9-문서)
-10. [개발 참여자](#10-개발-참여자)
+2. [프로젝트 개요](#2-프로젝트-개요)
+3. [주요 기능](#3-주요-기능)
+4. [웹 및 모바일 서비스](#4-웹-및-모바일-서비스)
+5. [전체 시스템 아키텍처](#5-전체-시스템-아키텍처)
+6. [AWS 네트워크 구성도](#6-aws-네트워크-구성도)
+7. [기술 스택](#7-기술-스택)
+8. [AI 및 멀티에이전트 구성](#8-ai-및-멀티에이전트-구성)
+9. [데이터베이스 구조](#9-데이터베이스-구조)
+10. [프로젝트 디렉터리](#10-프로젝트-디렉터리)
+11. [GitHub 브랜치 안내](#11-github-브랜치-안내)
+12. [검증 완료 기능](#12-검증-완료-기능)
+13. [프로젝트 산출물](#13-프로젝트-산출물)
+14. [설치 및 운영 안내](#14-설치-및-운영-안내)
+15. [개발팀](#15-개발팀)
 
 ---
 
@@ -51,9 +50,18 @@ StudyBridge는 이 흐름을 **업로드한 학습 자료 하나를 중심으로
 | 협업 및 지속적인 학습 지원 | 그룹스터디(화상·화면공유·채팅·공유 퀴즈·타이머·랭킹) |
 | 멀티디바이스 학습 환경 | Capacitor 기반 Android 앱 + 모바일 웹(m.studybridge.co.kr) |
 
-## 2. 주요 기능
+## 2. 프로젝트 개요
 
-> 주요 기능은 2026-11-18 기준 `main` 통합 브랜치를 바탕으로 정리했습니다. 각 기능의 제공 방식과 연동 경로를 함께 안내합니다.
+| 항목 | 내용 |
+|---|---|
+| 과정 | 2026학년도 캡스톤디자인 2조 「별이다섯개」 |
+| 개발 기간 | 2026.04 – 2026.11 |
+| 플랫폼 | 웹(React SPA · 모바일 웹) + Android 앱(Capacitor) |
+| 운영 환경 | AWS EC2 · RDS · S3 + 학교 GPU 서버(AI07) |
+| 서비스 | https://studybridge.co.kr · Android 앱 https://studybridge.co.kr/app |
+| 로컬 실행판 | [`local-main`](https://github.com/kim-119/studyBridge/tree/local-main) — AWS 없이 한 PC 에서 Docker 로 실행 |
+
+## 3. 주요 기능
 
 ### AI 학습메이트
 | 기능 | 제공 방식 | 구현 구성 |
@@ -111,6 +119,16 @@ StudyBridge는 이 흐름을 **업로드한 학습 자료 하나를 중심으로
 ### 계정 · 운영
 회원가입/로그인(JWT + Refresh Token), 이메일 인증 비밀번호 재설정, 1:1 문의, 관리자(정지/차단·신고 처리), 메인 배너, Android APK 배포 페이지(`/app`), 모바일 웹(`m.studybridge.co.kr`)이 구현되어 있습니다.
 
+## 4. 웹 및 모바일 서비스
+
+### 사용 흐름
+1. https://studybridge.co.kr 에 접속해 회원가입 후 로그인합니다. (모바일 브라우저는 `m.studybridge.co.kr`로 이동합니다.)
+2. **자료보관함**에 PDF를 올리면 요약·핵심노트·퀴즈·로드맵을 생성할 수 있습니다.
+3. **스터디메이트**에서 교수 페르소나에게 질문하고, 모드(일반/소크라테스/토론/상황극)와 수준을 고릅니다.
+4. 퀴즈를 풀면 틀린 문제가 **오답노트**로 이어지고, 유사 문제와 복습 일정을 받을 수 있습니다.
+5. **그룹스터디**에서 그룹을 만들거나 초대 링크로 참여해 화상 스터디·타이머·공유 퀴즈를 이용합니다.
+6. Android 앱은 https://studybridge.co.kr/app 에서 APK를 내려받아 설치합니다(알 수 없는 출처 허용 필요).
+
 ### Android 앱
 | 기능 | 근거 |
 |---|---|
@@ -120,25 +138,9 @@ StudyBridge는 이 흐름을 **업로드한 학습 자료 하나를 중심으로
 | Refresh Token 암호화 저장(Android Keystore AES-GCM) | `SecureSessionPlugin.kt`, `SecureSessionVault.kt` |
 | 자체 업데이트 확인(`/api/app/version`) | `frontend/src/mobile/update/` |
 
-> Android 앱 소스의 최신 개발 라인은 `android-features` → `android-main` 브랜치입니다. 자세한 내용은 [브랜치 운영](#81-브랜치-운영)을 참고하세요.
+> Android 앱 소스는 `android-main` 브랜치에서 관리합니다([브랜치 안내](#11-github-브랜치-안내)).
 
-## 3. 기술 스택
-
-버전은 의존성 파일 기준입니다.
-
-| 영역 | 기술 |
-|---|---|
-| **Frontend** | React 18, Vite 5, React Router 7, Tailwind CSS 3, axios, @stomp/stompjs 7 + sockjs, openvidu-browser 2.30.0, Chart.js, FullCalendar, framer-motion, pdfjs-dist |
-| **Backend** | Java 21, Spring Boot 3.2.4 (Web, WebFlux `WebClient`, Security, Data JPA, Data Redis, WebSocket/STOMP, Validation, Mail, AOP), jjwt 0.12.5, AWS SDK v2(S3), OpenPDF |
-| **AI Server** | Python 3.12, FastAPI + Uvicorn, Ollama(HTTP 호출), Qwen 계열 LLM, 비전 모델(Qwen-VL 계열), OpenAI API(응답 검증·비전 답변 지원), sentence-transformers(`intfloat/multilingual-e5-base`), reranker(`BAAI/bge-reranker-v2-m3`), pgvector, LangGraph(플래그), PyMuPDF/pypdf, Tesseract OCR |
-| **Database / Cache** | PostgreSQL(운영: AWS RDS, 로컬: `postgres:16`), Redis 7 |
-| **Realtime** | SSE, STOMP over WebSocket, OpenVidu 2.30 + coturn 4.6 |
-| **Infra** | AWS EC2(Ubuntu), AWS RDS, AWS S3, Nginx(TLS 종단·정적 서빙), Docker / Docker Compose, systemd, GitHub Actions |
-| **Mobile** | Capacitor 8, Android(minSdk 24 / target 36), Java·Kotlin 2.1, Gradle 8.14 / AGP 8.13 |
-
-> **AI 모델 구성**: `fastapi/.env.example`의 기본 텍스트 모델은 `qwen3:14b`, 코드 기본값은 `qwen2.5:14b`, 비전 모델은 `qwen3-vl:4b-instruct`입니다. 운영 모델 태그 및 양자화 설정은 GPU 서버(ai07)의 Ollama에서 관리하며, 프로젝트 문서에는 16GB VRAM 기준 `q4_K_M` 구성이 안내되어 있습니다.
-
-## 4. 시스템 아키텍처
+## 5. 전체 시스템 아키텍처
 
 ```mermaid
 flowchart LR
@@ -190,12 +192,59 @@ flowchart LR
 - 브라우저의 AI 요청은 Spring API를 통해 전달되며, Spring은 PRIMARY(ai07) → SECONDARY(EC2 :8000) 순서의 장애 전환(failover) 구조를 제공합니다.
 - 상세 구조와 로컬 개발 구성은 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)에 있습니다.
 
-## 5. 디렉터리 구조
+## 6. AWS 네트워크 구성도
+
+![StudyBridge AWS 운영 네트워크 구성도: 웹·앱 사용자가 HTTPS 로 EC2(Nginx·React·Spring Boot)에 접속하고, Spring 이 RDS·Redis·S3·OpenVidu 를 사용하며, AI 요청은 역방향 SSH 터널로 학교 AI07 GPU 서버에 전달되고 장애 시 보조 FastAPI·OpenAI 로 대체되는 구조](docs/images/aws-production-network-topology.svg)
+
+| 구간 | 연결 |
+|---|---|
+| 사용자 → EC2 | 웹·Android 앱이 HTTPS 로 Nginx 에 접속합니다. Nginx 는 React 정적 파일을 주고 `/api` 를 Spring Boot 로 넘깁니다. |
+| EC2 내부 | Spring Boot 가 Redis(세션·캐시)와 OpenVidu + coturn(그룹 화상)을 사용합니다. n8n 도 같은 EC2 에서 동작합니다. |
+| AWS 관리형 | 업무 데이터와 RAG 벡터는 RDS PostgreSQL + pgvector, 자료·이미지·APK 파일은 S3 에 저장합니다. |
+| AI 서버 | 학교 NAT 가 외부 → 내부 연결을 막기 때문에 AI07 이 EC2 로 역방향 SSH 터널을 먼저 엽니다. Spring 은 EC2:18000 으로 AI07 FastAPI(Ollama qwen3:14b)를 호출합니다. |
+| 장애 대응 | AI07 에 문제가 생기면 EC2 의 보조 FastAPI(:8000)와 OpenAI API 로 대체합니다. |
+
+고해상도 PNG: [docs/images/aws-production-network-topology.png](docs/images/aws-production-network-topology.png) (3840 px)
+
+## 7. 기술 스택
+
+버전은 의존성 파일 기준입니다.
+
+| 영역 | 기술 |
+|---|---|
+| **Frontend** | React 18, Vite 5, React Router 7, Tailwind CSS 3, axios, @stomp/stompjs 7 + sockjs, openvidu-browser 2.30.0, Chart.js, FullCalendar, framer-motion, pdfjs-dist |
+| **Backend** | Java 21, Spring Boot 3.2.4 (Web, WebFlux `WebClient`, Security, Data JPA, Data Redis, WebSocket/STOMP, Validation, Mail, AOP), jjwt 0.12.5, AWS SDK v2(S3), OpenPDF |
+| **AI Server** | Python 3.12, FastAPI + Uvicorn, Ollama(HTTP 호출), Qwen 계열 LLM, 비전 모델(Qwen-VL 계열), OpenAI API(응답 검증·비전 답변 지원), sentence-transformers(`intfloat/multilingual-e5-base`), reranker(`BAAI/bge-reranker-v2-m3`), pgvector, LangGraph(플래그), PyMuPDF/pypdf, Tesseract OCR |
+| **Database / Cache** | PostgreSQL(운영: AWS RDS, 로컬: `postgres:16`), Redis 7 |
+| **Realtime** | SSE, STOMP over WebSocket, OpenVidu 2.30 + coturn 4.6 |
+| **Infra** | AWS EC2(Ubuntu), AWS RDS, AWS S3, Nginx(TLS 종단·정적 서빙), Docker / Docker Compose, systemd, GitHub Actions |
+| **Mobile** | Capacitor 8, Android(minSdk 24 / target 36), Java·Kotlin 2.1, Gradle 8.14 / AGP 8.13 |
+
+## 8. AI 및 멀티에이전트 구성
+
+> **AI 모델 구성**: `fastapi/.env.example`의 기본 텍스트 모델은 `qwen3:14b`, 코드 기본값은 `qwen2.5:14b`, 비전 모델은 `qwen3-vl:4b-instruct`입니다. 운영 모델 태그 및 양자화 설정은 GPU 서버(ai07)의 Ollama에서 관리하며, 프로젝트 문서에는 16GB VRAM 기준 `q4_K_M` 구성이 안내되어 있습니다.
+
+- 학습메이트 질문은 Spring API 를 거쳐 FastAPI 로 전달됩니다. 교수 페르소나 에이전트가 모드(일반·소크라테스·토론·상황극)와 학습자 수준에 맞춰 답변하고, 결과는 SSE 로 스트리밍됩니다.
+- Spring 은 PRIMARY(AI07) → SECONDARY(EC2 :8000) 순서로 장애를 전환합니다. 요청 형식은 [docs/ai-contracts/](docs/ai-contracts/) 에 있습니다.
+
+## 9. 데이터베이스 구조
+
+| 항목 | 내용 |
+|---|---|
+| DBMS | PostgreSQL 16 (운영: AWS RDS) + pgvector |
+| 스키마 | `public`(업무 데이터) · `ai`(AI 학습·평가) · `rag`(문서 청크·벡터) |
+| 규모 | 운영 RDS 기준 테이블 55개 · 컬럼 595개 (ERD 명세서, 2026-11-17) |
+| 스키마 관리 | Spring JPA `ddl-auto: update` (nullable 컬럼 자동 추가, 제약·인덱스는 수동 반영) |
+| 캐시 | Redis 7 (세션·캐시·랭킹) |
+
+ERD·테이블 정의서는 [프로젝트 산출물](#13-프로젝트-산출물)에 있습니다. 빈 DB 를 만드는 초기화 SQL 과 합성 샘플 데이터는 [`local-main`](https://github.com/kim-119/studyBridge/tree/local-main) 에 있습니다.
+
+## 10. 프로젝트 디렉터리
 
 ```text
 studyBridge/
 ├── .github/
-│   ├── workflows/        # ci.yml · cd.yml(웹 배포) · android-ci.yml · android-release.yml
+│   ├── workflows/        # ci.yml · cd.yml(웹 배포, LLM-clean) · android-ci.yml · android-release.yml
 │   └── scripts/          # CI 보조 스크립트(wait-for-ci, 모바일 번들 가드)
 ├── frontend/             # React SPA (웹) + src/mobile(Android·모바일 번들)
 ├── backend/              # Spring Boot API 서버
@@ -203,25 +252,70 @@ studyBridge/
 ├── android/              # Capacitor Android 프로젝트(app, screenshare 모듈)
 ├── ops/                  # Nginx 설정, systemd 유닛, AI 서버 운영·배포 스크립트, APK 게시 스크립트
 ├── scripts/              # AI 라우트 게이트, FastAPI 기동 보조 스크립트
-├── docs/                 # 설치·배포·아키텍처·통합/검증 보고서, AI 계약 문서
+├── docs/                 # 설치·배포·아키텍처·검증 문서, AI 계약 문서, images/(구성도)
 ├── docker-compose.yml    # spring · openvidu · coturn · db · redis (+ dev 프로필 react)
 ├── docker-compose.override.yml  # spring 의 DB 접속값을 .env 로 주입(운영 RDS)
 ├── capacitor.config.json # Android 앱 설정(appId kr.co.studybridge.app)
 └── package.json          # 루트 스크립트(build, build:mobile, Capacitor 의존성)
 ```
 
-## 6. 시작하기
+## 11. GitHub 브랜치 안내
 
-### A. 일반 사용자
-1. https://studybridge.co.kr 에 접속해 회원가입 후 로그인합니다. (모바일 브라우저는 `m.studybridge.co.kr`로 이동합니다.)
-2. **자료보관함**에 PDF를 올리면 요약·핵심노트·퀴즈·로드맵을 생성할 수 있습니다.
-3. **스터디메이트**에서 교수 페르소나에게 질문하고, 모드(일반/소크라테스/토론/상황극)와 수준을 고릅니다.
-4. 퀴즈를 풀면 틀린 문제가 **오답노트**로 이어지고, 유사 문제와 복습 일정을 받을 수 있습니다.
-5. **그룹스터디**에서 그룹을 만들거나 초대 링크로 참여해 화상 스터디·타이머·공유 퀴즈를 이용합니다.
-6. Android 앱은 https://studybridge.co.kr/app 에서 APK를 내려받아 설치합니다(알 수 없는 출처 허용 필요).
+| 브랜치 | 역할 |
+|---|---|
+| `main` | 전체 통합 프로젝트 (기본 브랜치) |
+| `local-main` | 로컬 Docker 독립 실행 환경 · 인수인계 ([README](https://github.com/kim-119/studyBridge/tree/local-main#readme)) |
+| `frontend` | React 프론트엔드 |
+| `backend` | Spring Boot 백엔드 |
+| `fastapi` | FastAPI · AI 서버 |
+| `android-main` | Android 앱 (Capacitor) |
+| `LLM-clean` | AWS 운영 배포 전용(임시) — `cd.yml` 이 이 브랜치를 EC2 에 배포합니다. AWS 운영 종료 후 정리합니다. |
 
-### B. 로컬 개발 환경 (요약)
+## 12. 검증 완료 기능
 
+실제로 실행해 통과(PASS)한 항목만 적었습니다. 근거: [docs/VERIFICATION_REPORT.md](docs/VERIFICATION_REPORT.md)(2026-11-18 통합 검증), 로컬 독립 실행은 [local-main 검증 결과](https://github.com/kim-119/studyBridge/blob/local-main/docs/handover/DEPLOYMENT_VALIDATION.md).
+
+| 기능 | 설명 | 검증 결과 |
+|---|---|---|
+| 백엔드 빌드·단위 테스트 | `./gradlew clean build` — 694 tests, 실패 0 | PASS |
+| 관리자 초기화 | `AdminInitializerTest` 4개(기존 관리자 유지, 비밀번호 미설정 시 생성 안 함, 환경변수로 생성) | PASS |
+| 웹 프론트엔드 빌드 | `npm ci` · `npm run build` | PASS |
+| 모바일 번들 | `npm run lint:mobile` · `npm run build:mobile` · 모바일 단위 테스트 438/438 | PASS |
+| Android 디버그 APK 빌드 | GitHub Actions `Mobile bundle and debug APK`(`cap sync` · `testDebugUnitTest` · `lintDebug` · `assembleDebug`) | PASS |
+| AI 서버 코드 | `python -m compileall fastapi` | PASS |
+| Docker Compose 구성 | `docker compose config`(spring · openvidu · coturn · db · redis) | PASS |
+| CI 파이프라인 | `ci.yml` 전체(백엔드 빌드·테스트, 프론트, FastAPI, Docker 이미지 빌드) | PASS |
+| 로컬 독립 실행(local-main) | Docker 설치, 회원·JWT, 자료보관함(MinIO), 플래너, 그룹 채팅, 게시판, DB 복원, 재시작 후 데이터 유지 | PASS |
+
+Android 실기기 설치, AI 실제 추론 품질, 그룹 화상 연결은 이 표의 검증 범위에 들어 있지 않습니다.
+
+## 13. 프로젝트 산출물
+
+| 문서 | 내용 |
+|---|---|
+| [프로젝트 상세 문서 및 개발 기록 — Notion](https://app.notion.com/p/31b7afa8e3c98059944cd3577c508b47?v=31b7afa8e3c980fb99d8000c7c053947) | 팀 개발 일정·작업 기록(캘린더) |
+| [최종 프로젝트 산출물 — Google Drive](https://drive.google.com/drive/folders/1EIJt0_i7rGLPa4L_gNQeLois1nQrECDu?hl=ko) | 캡스톤디자인 최종 제출 자료 및 프로젝트 산출물 |
+| [docs/SETUP.md](docs/SETUP.md) | 로컬 개발 환경 설치 |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | 운영 배포·CI/CD·복구 및 운영 점검 |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 전체 구조·데이터 흐름 |
+| [docs/VERIFICATION_REPORT.md](docs/VERIFICATION_REPORT.md) | 테스트·검증 결과 |
+| [docs/ai-contracts/](docs/ai-contracts/) | Spring↔AI 서버 계약 문서 |
+| [ops/nginx/README.md](ops/nginx/README.md) | Nginx 설치·롤백 |
+| [ops/android/README.md](ops/android/README.md) | APK 게시 절차 |
+
+## 14. 설치 및 운영 안내
+
+### 로컬에서 실행하기 (권장)
+AWS 없이 한 PC 에서 전체 서비스를 실행하려면 [`local-main`](https://github.com/kim-119/studyBridge/tree/local-main) 브랜치를 사용합니다.
+
+```powershell
+git clone -b local-main --single-branch https://github.com/kim-119/studyBridge.git
+cd studyBridge
+```
+
+이후 설치는 local-main README 의 Quick Start 를 따릅니다. 배포 자료: [Release local-v1.0.1](https://github.com/kim-119/studyBridge/releases/tag/local-v1.0.1)
+
+### 로컬 개발 환경 (main)
 | 필요 도구 | 버전 |
 |---|---|
 | JDK | 21 |
@@ -248,12 +342,11 @@ npm ci
 VITE_API_BASE_URL=http://localhost:8080 npm run dev   # http://localhost:3000
 ```
 
-- 스키마는 JPA `ddl-auto: update`로 자동 생성되며 관리자 계정 등 초기 데이터는 기동 시 코드로 만들어집니다.
+- 스키마는 JPA `ddl-auto: update`로 자동 생성됩니다. 관리자 계정은 DB 에 없을 때만 `ADMIN_INITIAL_PASSWORD`(8자 이상) 값으로 처음 한 번 만들어지며, 값이 없으면 만들지 않고 설정 방법을 로그로 안내합니다.
 - AI 기능은 FastAPI + Ollama 연동을 통해 제공됩니다. 로컬 환경에서 AI 기능까지 이용하려면 AI 서버를 함께 구성하며, 규칙 기반 대체 경로는 각 기능의 설정에 따라 동작합니다.
 - 전체 절차(AI 서버, 환경변수, 정상 동작 확인)는 **[docs/SETUP.md](docs/SETUP.md)** 를 참고하세요.
 
-### C. AWS / Linux 운영 환경 (요약)
-
+### AWS / Linux 운영 환경
 운영은 **EC2(Nginx + Docker Compose) + RDS + S3 + 별도 GPU AI 서버(ai07)** 구성입니다.
 
 1. Ubuntu에 Docker, Docker Compose, Nginx, certbot을 설치합니다.
@@ -265,15 +358,15 @@ VITE_API_BASE_URL=http://localhost:8080 npm run dev   # http://localhost:3000
 
 자세한 배포 절차·CI/CD·복구 및 운영 점검은 **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** 에 있습니다.
 
-## 7. 환경변수
-
+### 환경변수
 비밀값은 환경변수 및 별도 보안 설정으로 관리합니다. 루트 [`.env.example`](.env.example)과 [`fastapi/.env.example`](fastapi/.env.example)을 복사해 사용하세요.
 
 | 변수 | 용도 | 필수 | 서비스 |
 |---|---|---|---|
-| `JWT_SECRET` | Spring 기동에 필요한 JWT 서명 키 | ✅ | Spring |
-| `DB_HOST` `DB_PORT` `DB_NAME` `DB_USER` `DB_PASSWORD` | PostgreSQL/RDS 접속 | ✅ | Spring |
-| `SPRING_DATA_REDIS_HOST` `SPRING_DATA_REDIS_PORT` | Redis | ✅ | Spring |
+| `JWT_SECRET` | Spring 기동에 필요한 JWT 서명 키 | 필수 | Spring |
+| `ADMIN_INITIAL_PASSWORD` | 관리자 계정이 없을 때 처음 만들 비밀번호(8자 이상, 운영은 서버 `spring.env`) | 신규 설치 시 | Spring |
+| `DB_HOST` `DB_PORT` `DB_NAME` `DB_USER` `DB_PASSWORD` | PostgreSQL/RDS 접속 | 필수 | Spring |
+| `SPRING_DATA_REDIS_HOST` `SPRING_DATA_REDIS_PORT` | Redis | 필수 | Spring |
 | `AWS_ACCESS_KEY_ID` `AWS_SECRET_ACCESS_KEY` `AWS_REGION` `AWS_S3_BUCKET` | 자료·APK 저장(S3) | 업로드 기능 사용 시 | Spring, FastAPI |
 | `FASTAPI_PRIMARY_BASE_URL` `FASTAPI_SECONDARY_BASE_URL` | AI 서버 주소(failover) | AI 사용 시 | Spring |
 | `AI_SERVER_API_KEY` | Spring↔FastAPI 공유 Bearer 키 (양쪽 동일 값) | 운영 권장 | Spring, FastAPI |
@@ -286,53 +379,21 @@ VITE_API_BASE_URL=http://localhost:8080 npm run dev   # http://localhost:3000
 
 전체 목록과 주의사항은 [docs/SETUP.md](docs/SETUP.md#환경변수)에 있습니다. GitHub Actions 비밀값(`EC2_HOST`, `EC2_SSH_KEY`, `ANDROID_KEYSTORE_*` 등)은 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#github-secrets)를 참고하세요.
 
-## 8. 개발 및 배포 안내
-
-### 8.1 브랜치 운영
-| 브랜치 | 역할 |
-|---|---|
-| `main` | 기본 브랜치. 웹·백엔드·AI·Android 코드를 모두 담는 통합 기준선 |
-| `LLM-clean` | **현재 웹/백엔드/AI 운영 배포 브랜치** — push 시 `cd.yml`이 EC2에 자동 배포 |
-| `android-features` | Android 개발 브랜치 — push 시 `android-release.yml`이 서명 APK를 빌드·게시 |
-| `android-main` | Android 안정 브랜치(Android CI 대상, `docs/`·`fastapi/`·`ops/`·`scripts/`는 범위 밖) |
-| `feature/*`, `fix/*` | 작업 브랜치 → PR로 병합 |
-
-> `main`은 통합 소스코드 기준선이며, 운영 배포는 `LLM-clean`을 통해 진행됩니다. 배포 트리거 변경은 별도 승인 절차에 따라 관리합니다([docs/BRANCH_MERGE_REPORT.md](docs/BRANCH_MERGE_REPORT.md)).
-
-### 8.2 Pull Request 절차
-1. 기능 브랜치에서 작업 후 PR 생성 → `ci.yml`(백엔드 빌드·단위 테스트, 프론트 빌드, FastAPI 컴파일, Docker 빌드) 통과 확인
-2. 리뷰 후 병합. 운영 반영은 `LLM-clean` 병합으로 이루어지며 `cd.yml`이 동일 SHA의 CI 성공을 확인한 뒤 배포합니다.
-
-### 8.3 CI/CD 개요
+### CI/CD
 | 워크플로 | 트리거 | 하는 일 |
 |---|---|---|
-| `ci.yml` | `main`, `LLM-clean`, `develop`, `feature/**` 등 push/PR | 백엔드 빌드·테스트, 프론트 빌드, FastAPI 컴파일, Docker 이미지 빌드 |
+| `ci.yml` | `main`, `LLM-clean`, `frontend`, `backend`, `fastapi` push/PR | 백엔드 빌드·테스트, 프론트 빌드, FastAPI 컴파일, Docker 이미지 빌드 |
 | `cd.yml` | `LLM-clean` push, 수동 | 프론트 정적 릴리스(심볼릭 링크 전환) · Spring 이미지 재빌드(`:prev` 롤백) · EC2 FastAPI 재기동 |
-| `android-ci.yml` | `android-features`, `android-main` push/PR | 모바일 lint·테스트, 모바일 번들, Gradle 테스트·lint·Debug APK |
-| `android-release.yml` | `android-features` push, 수동 | 버전 자동 증가 → 서명 APK/AAB → EC2·S3 게시 |
+| `android-ci.yml` | `android-main` push/PR | 모바일 lint·테스트, 모바일 번들, Gradle 테스트·lint·Debug APK |
+| `android-release.yml` | 수동(`workflow_dispatch`) | 버전 자동 증가 → 서명 APK/AAB → EC2·S3 게시 |
 
-### 8.4 운영 및 유지보수 가이드
+### 운영 및 유지보수
 - `.env`, 키스토어, SSH 키는 `.gitignore` 및 별도 보안 설정으로 관리하며 Git 커밋 대상에서 제외합니다.
 - `cd.yml`은 EC2 작업 트리에서 `git reset --hard`를 실행하여 배포 기준 버전을 유지합니다. 운영 변경사항은 배포 전 Git에 반영하거나 별도로 백업합니다.
 - 엔티티 변경은 `ddl-auto: update`가 nullable 컬럼만 자동 추가합니다. enum 체크 제약·인덱스 등은 RDS에 수동 반영이 필요합니다.
 - AI 기능 변경은 EC2(SECONDARY)와 ai07(PRIMARY) 양쪽 배포가 필요합니다.
 
-## 9. 문서
-
-| 문서 | 내용 |
-|---|---|
-| [프로젝트 상세 문서 및 개발 기록 — Notion](https://app.notion.com/p/31b7afa8e3c98059944cd3577c508b47?v=31b7afa8e3c980fb99d8000c7c053947) | 팀 개발 일정·작업 기록(캘린더) |
-| [최종 프로젝트 산출물 — Google Drive](https://drive.google.com/drive/folders/1EIJt0_i7rGLPa4L_gNQeLois1nQrECDu?hl=ko) | 캡스톤디자인 최종 제출 자료 및 프로젝트 산출물 |
-| [docs/SETUP.md](docs/SETUP.md) | 로컬 개발 환경 설치 |
-| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | 운영 배포·CI/CD·복구 및 운영 점검 |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 전체 구조·데이터 흐름 |
-| [docs/BRANCH_MERGE_REPORT.md](docs/BRANCH_MERGE_REPORT.md) | 브랜치 통합 보고서 |
-| [docs/VERIFICATION_REPORT.md](docs/VERIFICATION_REPORT.md) | 테스트·검증 결과 |
-| [docs/ai-contracts/](docs/ai-contracts/) | Spring↔AI 서버 계약 문서 |
-| [ops/nginx/README.md](ops/nginx/README.md) | Nginx 설치·롤백 |
-| [ops/android/README.md](ops/android/README.md) | APK 게시 절차 |
-
-## 10. 개발 참여자
+## 15. 개발팀
 
 | 이름 | 주요 담당 영역 |
 |---|---|
