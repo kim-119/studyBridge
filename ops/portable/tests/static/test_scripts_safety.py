@@ -148,6 +148,27 @@ class Scripts(unittest.TestCase):
             self.assertIn("SB_LOCAL_BUILD_NAMESPACE", body, name)
             self.assertRegex(body, r"studybridge-local", name)
 
+    def test_restore_db_allows_only_fresh_install(self):
+        # local-main 회귀(V30, 2026-12-02): install 직후 Spring 이 public 테이블 45개를 만들어
+        # README 대로 "install → restore.sh db" 를 하면 항상 거부됐다. 데이터가 없는 새 설치 DB 만
+        # (Spring·FastAPI 정지 후) 비우고 복원하며, 사용자 데이터가 하나라도 있으면 계속 거부해야 한다.
+        body = strip_comments(read(os.path.join(SCRIPTS, "restore.sh")))
+        END_FN = chr(10) + "}" + chr(10)
+        fn = body[body.index("restore_db() {"):]
+        fn = fn[:fn.index(END_FN)]
+        self.assertIn("is_fresh_install_db", fn)                       # 판정 함수 사용
+        guard = body[body.index("is_fresh_install_db() {"):]
+        guard = guard[:guard.index(END_FN)]
+        self.assertIn("ADMIN_EMAIL", guard)                             # 관리자 1명만 허용
+        self.assertIn("table_name = 'users'", guard)                    # users(관리자) 외 모든 테이블 0행
+        self.assertIn("'rag'", guard)                                   # initdb 가 만든 rag 스키마도 비어 있어야
+        self.assertIn("DROP SCHEMA IF EXISTS rag CASCADE", fn)          # 덤프와 겹치는 rag 객체 제거(단일 트랜잭션 중단 방지)
+        self.assertIn("덮어쓰지 않는다", fn)                             # 비어 있지 않으면 여전히 거부
+        stop_at = fn.index("stop spring")
+        drop_at = fn.index("DROP SCHEMA public CASCADE")
+        self.assertLess(stop_at, drop_at, "앱 정지 후에만 스키마 초기화")
+        self.assertIn("--single-transaction", fn)                        # 복원 실패 시 반쯤 복원된 상태 방지
+
     def test_diagnose_is_read_only(self):
         body = strip_comments(read(os.path.join(SCRIPTS, "diagnose-windows.ps1")))
         for bad in (r"'(start|stop|restart|rm|kill|pull|build|push|login)'", r"compose'\s*,\s*@\('(up|down)"):

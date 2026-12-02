@@ -21,17 +21,38 @@ HELPER_IMAGE="$(local_image_or studybridge-offline/ollama:0.24.0 "$HELPER_IMAGE"
 
 verify_backup() { (cd "$1" && sha256sum -c SHA256SUMS) || die "백업 무결성 실패: $1"; }
 
+# 새 설치 DB 판별: install 이 Spring 을 띄우면 JPA 가 빈 public 테이블을 만들고 관리자(ADMIN_EMAIL) 1명만 넣는다.
+# "users 에는 관리자 1명 이하, 그 밖의 public·rag·ai 테이블은 모두 0행"(table_name <> 'users' 기준)일 때만 새 설치로 본다(사용자 데이터가 하나라도 있으면 아님).
+is_fresh_install_db() {
+  local q users_other others
+  q="select count(*) from users where email <> '${ADMIN_EMAIL:-admin@studybridge.com}'"
+  users_other="$(compose exec -T postgres psql -U "$DB_USER" -d "$DB_NAME" -Atc "$q" 2>/dev/null)" || return 1
+  q="select coalesce(sum((xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', table_schema, table_name), false, true, '')))[1]::text::bigint), 0)
+     from information_schema.tables where table_schema in ('public', 'rag', 'ai') and table_type = 'BASE TABLE'
+       and not (table_schema = 'public' and table_name = 'users')"
+  others="$(compose exec -T postgres psql -U "$DB_USER" -d "$DB_NAME" -Atc "$q" 2>/dev/null)" || return 1
+  log "새 설치 판별: 관리자 외 사용자 ${users_other}명, 다른 테이블 행 ${others}개"
+  [ "$users_other" = 0 ] && [ "$others" = 0 ]
+}
+
 restore_db() {
   local dump="${1:?dump 파일}"
+  [ -f "$dump" ] || die "덤프 파일 없음: $dump"
   [ "$SB_LOCALDB" = 1 ] && [ "${DB_HOST:-}" = postgres ] || die "로컬 DB 모드(SB_LOCALDB=1, DB_HOST=postgres)에서만 복원한다 — RDS 보호"
   compose up -d --wait postgres
   local n
   n="$(compose exec -T postgres psql -U "$DB_USER" -d "$DB_NAME" -Atc "select count(*) from information_schema.tables where table_schema='public'")"
-  [ "$n" = 0 ] || die "대상 DB 에 이미 테이블 ${n}개 — 덮어쓰지 않는다(새 볼륨에서 다시 시도)"
+  if [ "$n" != 0 ]; then
+    is_fresh_install_db       || die "대상 DB 에 이미 테이블 ${n}개와 사용자 데이터가 있다 — 덮어쓰지 않는다(새로 설치한 서버에서 다시 시도)"
+    log "데이터 없는 새 설치 DB(테이블 ${n}개, 관리자 행만) — 앱을 멈추고 public 스키마를 비운 뒤 복원한다"
+    compose stop spring fastapi-primary fastapi-secondary >/dev/null 2>&1 || true   # stop spring 먼저(재연결·재생성 방지)
+    compose exec -T postgres psql -v ON_ERROR_STOP=1 -U "$DB_USER" -d "$DB_NAME" -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public; DROP SCHEMA IF EXISTS rag CASCADE; DROP SCHEMA IF EXISTS ai CASCADE;"       || die "public 스키마 초기화 실패"
+  fi
   compose exec -T postgres psql -U "$DB_USER" -d "$DB_NAME" -c "CREATE EXTENSION IF NOT EXISTS vector"
-  compose exec -T postgres pg_restore -U "$DB_USER" -d "$DB_NAME" --no-owner --no-acl < "$dump" \
-    || warn "pg_restore 경고(확장/권한 관련 메시지는 정상일 수 있음) — 테이블 수 확인"
+  compose exec -T postgres pg_restore -U "$DB_USER" -d "$DB_NAME" --no-owner --no-acl --single-transaction < "$dump"     || warn "pg_restore 경고(확장/권한·rag 스키마 중복 메시지는 정상일 수 있음) — 테이블 수 확인"
   log "복원 후 public 테이블: $(compose exec -T postgres psql -U "$DB_USER" -d "$DB_NAME" -Atc "select count(*) from information_schema.tables where table_schema='public'")"
+  log "앱 시작(관리자가 없으면 Spring 이 .env ADMIN_EMAIL·ADMIN_INITIAL_PASSWORD 로 생성)"
+  "$(dirname "$0")/start.sh"
 }
 
 restore_redis() {
