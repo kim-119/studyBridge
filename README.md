@@ -64,6 +64,7 @@ StudyBridge는 이 흐름을 **업로드한 학습 자료 하나를 중심으로
 ## 3. 주요 기능
 
 ### AI 학습메이트
+
 | 기능 | 제공 방식 | 구현 구성 |
 |---|---|---|
 | 교수 페르소나 멀티에이전트 Q&A | 제공 | `pages/StudyMate.jsx` → `POST /api/agent-rooms/{roomId}/chat` → FastAPI `/api/ai/multi-chat` |
@@ -74,6 +75,7 @@ StudyBridge는 이 흐름을 **업로드한 학습 자료 하나를 중심으로
 | 질문 중심 학습메이트(`/learning-mate`) | API 제공 · 화면 통합 | 백엔드 `POST /api/learning-mate/chat` 제공, 사용자 화면은 `/studymate`로 통합 |
 
 ### 학습 자료
+
 | 기능 | 제공 방식 | 구현 구성 |
 |---|---|---|
 | PDF 업로드 · 텍스트 추출 · 자동 분류 | 제공 | `POST /api/materials/upload` → FastAPI `/api/extract`, `/api/ai/material/classify` |
@@ -83,6 +85,7 @@ StudyBridge는 이 흐름을 **업로드한 학습 자료 하나를 중심으로
 | 학습일지 | 제공 | `/api/materials/{id}/study-journals` + AI 검증 |
 
 ### 학습 평가
+
 | 기능 | 제공 방식 | 구현 구성 |
 |---|---|---|
 | 자료 기반 퀴즈 생성 · 자동 채점 · 퀴즈별 랭킹 | 제공 | `POST /api/materials/{id}/quiz`, `.../submit`, `.../ranking` |
@@ -91,6 +94,7 @@ StudyBridge는 이 흐름을 **업로드한 학습 자료 하나를 중심으로
 | 복습 일정 등록 | 규칙 기반 제공 | `POST /api/learning-loop/review-schedule` |
 
 ### 학습 플래너
+
 | 기능 | 제공 방식 | 구현 구성 |
 |---|---|---|
 | 사용자 플래너 · 주간 일정 · 시간표 PDF | 제공 | `/api/planners`, `/api/todos`, `POST /api/planners/{id}/schedule/pdf` |
@@ -99,12 +103,14 @@ StudyBridge는 이 흐름을 **업로드한 학습 자료 하나를 중심으로
 | 다음 학습 추천 | 규칙 기반 추천 | 추천 API를 통해 학습 규칙에 따른 다음 학습 항목 제공 |
 
 ### 학습 시각화
+
 | 기능 | 제공 방식 | 구현 구성 |
 |---|---|---|
 | 마인드맵 · 의미 기반 개념 그래프 | 제공 | `POST /api/mindmap/semantic-graph`, 자체 SVG 렌더러(`components/graph/KnowledgeGraphCanvas.jsx`) |
 | 지식 그래프 화면(`/obsidian`) | 제공 | `pages/ObsidianPage.jsx` |
 
 ### 그룹스터디
+
 | 기능 | 제공 방식 | 구현 구성 |
 |---|---|---|
 | 그룹 생성 · 가입 신청/승인 · 비공개 초대 링크 | 제공 | `/api/groups`, `/api/groups/invite/{token}` |
@@ -130,6 +136,7 @@ StudyBridge는 이 흐름을 **업로드한 학습 자료 하나를 중심으로
 6. Android 앱은 https://studybridge.co.kr/app 에서 APK를 내려받아 설치합니다(알 수 없는 출처 허용 필요).
 
 ### Android 앱
+
 | 기능 | 근거 |
 |---|---|
 | 모바일 전용 화면(홈·자료보관함·스터디메이트·플래너·오답노트·그룹스터디·마인드맵·리포트) | `frontend/src/mobile/` (`vite.mobile.config.js`로 별도 번들) |
@@ -316,6 +323,7 @@ cd studyBridge
 이후 설치는 local-main README 의 Quick Start 를 따릅니다. 배포 자료: [Release local-v1.0.1](https://github.com/kim-119/studyBridge/releases/tag/local-v1.0.1)
 
 ### 로컬 개발 환경 (main)
+
 | 필요 도구 | 버전 |
 |---|---|
 | JDK | 21 |
@@ -380,6 +388,7 @@ VITE_API_BASE_URL=http://localhost:8080 npm run dev   # http://localhost:3000
 전체 목록과 주의사항은 [docs/SETUP.md](docs/SETUP.md#환경변수)에 있습니다. GitHub Actions 비밀값(`EC2_HOST`, `EC2_SSH_KEY`, `ANDROID_KEYSTORE_*` 등)은 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#github-secrets)를 참고하세요.
 
 ### CI/CD
+
 | 워크플로 | 트리거 | 하는 일 |
 |---|---|---|
 | `ci.yml` | `main`, `LLM-clean`, `frontend`, `backend`, `fastapi` push/PR | 백엔드 빌드·테스트, 프론트 빌드, FastAPI 컴파일, Docker 이미지 빌드 |
