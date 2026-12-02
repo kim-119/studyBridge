@@ -15,7 +15,7 @@ import java.util.Optional;
  * 관리자 계정 초기화 — 비밀번호는 코드·로그에 두지 않는다.
  *  - 관리자 계정이 없고 ADMIN_INITIAL_PASSWORD(12자 이상)가 있으면 그 값으로 1회 생성한다. 없으면 생성하지 않고 안내만 남긴다.
  *  - 이미 있는 관리자는 바꾸지 않는다. 단, 과거 공개 저장소에 노출됐던 기본 비밀번호를 그대로 쓰고 있으면 경고하고,
- *    ADMIN_ROTATE_DEFAULT_PASSWORD=true + ADMIN_INITIAL_PASSWORD 가 있으면 그 값으로 교체한다(교체 절차는 SECURITY_ROTATION.md).
+ *    ADMIN_ROTATE_DEFAULT_PASSWORD=true + ADMIN_INITIAL_PASSWORD 가 있으면 그 값으로 교체한다(설정 방법은 README "실행 및 설치 필수 조건").
  */
 @Slf4j
 @Component

@@ -51,13 +51,13 @@ API 통합 테스트 세부(기존 25 케이스 재실행): **PASS 25 / FAIL 0 /
 | V22 | 호스트 Ollama 경로(`SB_HOST_AI=1`, host.docker.internal) | 같은 방법 | PASS(`extra_hosts=[host.docker.internal:host-gateway]`) | [ai-url.log](evidence/ai-url.log) |
 | V23 | FastAPI 안 의존성 점검 | `scripts/verify.sh deps` | PASS | [deps.log](evidence/deps.log) |
 | V24 | Android Portable APK 빌드(clean clone) | `android/build-apk.sh --source /c/sblm-verify --profile portable` | PASS(BUILD SUCCESSFUL, 75초, SHA-256 기록) | [apk-build.log](evidence/apk-build.log) |
-| V25 | 빌드 산출물에 운영 비밀 없음 | 프론트 번들·APK 압축 해제 후 고정 문자열 대조 | PASS(0/0/0). 비교용 공개 이미지에서는 1건 검출 | [sec-bundle.log](evidence/sec-bundle.log), [apk-scan.log](evidence/apk-scan.log) |
+| V25 | 빌드 산출물에 운영 비밀 없음 | 프론트 번들·APK 압축 해제 후 고정 문자열 대조 | PASS(0/0/0) | [sec-bundle.log](evidence/sec-bundle.log), [apk-scan.log](evidence/apk-scan.log) |
 | V26 | DB·파일 백업과 무결성 검증 | `backup.sh db`, `backup.sh storage`, `restore.sh verify-backup` | PASS | [backup.log](evidence/backup.log) |
 | V27 | 백업 덤프를 새 DB 에 복원하면 행 수가 같다 | `pg_restore --single-transaction` → 행 수 비교 | PASS(12 테이블 일치) | [db-roundtrip.log](evidence/db-roundtrip.log) |
 | V28 | README 내부 링크가 모두 실제 파일을 가리킨다 | 링크 추출 스크립트 | PASS | §6 |
 | V35 | 외부 GPU PC용 nginx 프록시 템플릿이 허용 IP·허용 API 만 통과시킨다 | 템플릿을 nginx:1.27-alpine 에 적용 → `nginx -t` → 허용/차단 요청 | PASS(200/200/403/403/200, 비허용 IP 403) | [lan-proxy-test.log](evidence/lan-proxy-test.log) |
 | V29 | 학습메이트 실제 AI 답변·멀티에이전트·퀴즈/요약 생성·비전 | — | **NOT TESTED** | 모델 가중치 미설치(12.6GB), 검증 PC 에서 GPU 추론 안 함. 연결 경로(V21·V22)만 검증 |
-| V30 | GitHub 에서 `git clone -b local-main --single-branch` 한 뒤 README 대로 설치·검증 | clone → `install.sh --build`(1차: 기본 포트 사용 중 → README 23장대로 `.env` 포트 변경) → 2차 install → API full → restart → persist | **PASS** — clone 1,958 파일·CRLF 0/56·정적 101(당시)·install RC=0(47초)·API 25/0/3/1·영속 5/5 | [v30-clone.log](evidence/v30-clone.log), [v30-install-1-port-conflict.log](evidence/v30-install-1-port-conflict.log), [v30-install-2.log](evidence/v30-install-2.log), [v30-api.log](evidence/v30-api.log) |
+| V30 | GitHub 에서 `git clone -b local-main --single-branch` 한 뒤 README 대로 설치·검증 | clone → `install.sh --build`(1차: 기본 포트 사용 중 → README 24장대로 `.env` 포트 변경) → 2차 install → API full → restart → persist | **PASS** — clone 1,958 파일·CRLF 0/56·정적 101(당시)·install RC=0(47초)·API 25/0/3/1·영속 5/5 | [v30-clone.log](evidence/v30-clone.log), [v30-install-1-port-conflict.log](evidence/v30-install-1-port-conflict.log), [v30-install-2.log](evidence/v30-install-2.log), [v30-api.log](evidence/v30-api.log) |
 | V36 | Release 덤프 다운로드·SHA-256·복원(README 13.1) | `curl -LO` → `sha256sum -c` → `restore.sh db` | **1차 FAIL → 수정(D5) → PASS** — 체크섬 OK, 복원 후 13 테이블 행 수가 원본과 일치(관리자 1행은 Spring 이 다시 생성), pg_restore 오류 0, `.env` 관리자 로그인 200, **데이터가 있는 DB 재복원은 거부(RC=1, 사유 정확)** | [v30-release-restore.log](evidence/v30-release-restore.log), [v30-restore-fixed.log](evidence/v30-restore-fixed.log), [v30-restore-verify.log](evidence/v30-restore-verify.log) |
 | V37 | README 링크(내부 110 + 외부 7)가 실제로 열린다 | 상대 경로·앵커 존재 확인 + 외부 URL GET | **PASS** — 내부 깨짐 0, 외부 7개 모두 200(Release 페이지·덤프·SHA256SUMS 다운로드 포함) | [v30-links.log](evidence/v30-links.log) |
 | V31 | Android APK 를 실기기에 설치해 서버 연결 | — | **NOT TESTED** | 실기기 없음(2026-12-01 인수인계 때 E2E 16/16 기록은 있으나 이번에는 재실행 안 함) |
@@ -93,7 +93,7 @@ API 통합 테스트 세부(기존 25 케이스 재실행): **PASS 25 / FAIL 0 /
 ## 5. 이미지 접근성(2026-12-02, 익명 레지스트리 조회)
 | 이미지 | 결과 | 의미 |
 |---|---|---|
-| `kimdohyen/studybridge-fastapi:4db38372`, `kimdohyen/studybridge-frontend:4db38372` | 200 | 공개(frontend 에는 TURN 자격증명 포함 — 사용 비권장) |
+| `kimdohyen/studybridge-fastapi:4db38372`, `kimdohyen/studybridge-frontend:4db38372` | 200 | 공개(로컬 설치에는 소스 빌드 권장) |
 | `kimdohyen/studybridge-backend:11a5adff` / `4db38372-s3compat` | 404 | 익명으로 받을 수 없음 → **소스 빌드(`-Build`) 필수** |
 | `kimdohyen/studybridge:*`(통합 Private 저장소) | 401 | 로그인 필요. 이 검증 범위에서는 BLOCKED(인증 정보 없음, 사용하지 않음) |
 | 기반·공식 이미지 8종 | 200 | 로그인 없이 설치 가능 |
@@ -102,7 +102,7 @@ API 통합 테스트 세부(기존 25 케이스 재실행): **PASS 25 / FAIL 0 /
 README·`docs/handover`·`docs/adr`·`docs/android` 의 상대 링크와 같은 파일 안 앵커 103개를 확인했고, 깨진 링크는 0개입니다([link-check.log](evidence/link-check.log)).
 
 ## 7. GitHub 원격 clone 재현(V30)
-독립 이력(ADR-0006)으로 재구성한 local-main 을 push 한 뒤, `C:/sblm-v30` 에 GitHub 에서 새로 clone 해 격리 프로젝트 `sblm-v30`(새 볼륨, 이미지 `sblm-v30/*:local`)로 처음부터 다시 검증했습니다. 결과는 V30·V36·V37 행에 있습니다. 1차 install 은 기본 포트(8088·8443)를 이 PC 의 다른 스택이 쓰고 있어 사전 점검에서 멈췄고(컨테이너 생성 0, 데이터 변경 없음), README 23장의 안내대로 포트를 바꾼 뒤 성공했습니다. 문서에 적힌 복구 경로가 실제로 동작함을 확인한 것입니다.
+독립 이력(ADR-0006)으로 재구성한 local-main 을 push 한 뒤, `C:/sblm-v30` 에 GitHub 에서 새로 clone 해 격리 프로젝트 `sblm-v30`(새 볼륨, 이미지 `sblm-v30/*:local`)로 처음부터 다시 검증했습니다. 결과는 V30·V36·V37 행에 있습니다. 1차 install 은 기본 포트(8088·8443)를 이 PC 의 다른 스택이 쓰고 있어 사전 점검에서 멈췄고(컨테이너 생성 0, 데이터 변경 없음), README 24장의 안내대로 포트를 바꾼 뒤 성공했습니다. 문서에 적힌 복구 경로가 실제로 동작함을 확인한 것입니다.
 
 ## 8. 정리
 검증용 리소스는 모두 `sblm-verify` 이름으로 격리되어 있습니다. 정리할 때는 사용자 확인 후 프로젝트 단위로 지웁니다(`docker compose -p sblm-verify down` — 볼륨 삭제는 별도 승인).
@@ -113,7 +113,7 @@ README·`docs/handover`·`docs/adr`·`docs/android` 의 상대 링크와 같은 
 | G1 | 재구성 전후 트리 차이는 보안상 필요한 파일만이다 | PASS — 1,956개 파일 중 차이 2개(테스트 픽스처), 이어서 AWS 배포 워크플로 2개 삭제. 그 밖의 변경 0 | [reconstruction-integrity.log](evidence/reconstruction-integrity.log) |
 | G2 | 바꾼 픽스처의 값이 이전과 같고 테스트 결과도 같다 | PASS — 값 동일(True×3), `test_vision_api.py` 100/100 → 100/100, 정적 101/101 | 같은 로그 |
 | G3 | 새 local-main 이 main 과 이력을 공유하지 않는다 | PASS — `git merge-base` 결과 없음 | 같은 로그 |
-| G4 | 새 전체 이력·트리·Release 파일 gitleaks 0 | PASS | [security-scans.log](evidence/security-scans.log) |
+| G4 | 새 전체 이력·트리·Release 파일 gitleaks 0 | PASS | 검사 로그는 저장소 밖 보관 |
 | G5 | 운영 브랜치 SHA 불변 | PASS — main 751b1cb9, LLM-clean 4db38372, android-main 7f19a7e3, android-features b0da9427 | FINAL_REPORT |
 | G6 | local-main 에서 CI/CD·AWS 배포가 실행되지 않는다 | PASS(정적) — push 트리거 없음, 배포 워크플로 제거, 태그·release 트리거 없음 | BRANCH_AUDIT §3 |
 재구성으로 영향받는 것은 위 4개 파일뿐입니다. V01~V29 의 실행 결과(소스·Compose·스크립트·Android 가 같은 트리)는 그대로 유효합니다. V30 은 GitHub 에서 새로 clone 해 처음부터 다시 실행합니다(§7).

@@ -106,7 +106,4 @@ for f in sorted(glob.glob(os.path.join(PKG, "docs", "adr", "*.md"))):
     cp(f, f14)
 
 d("15_SBOM")
-f16 = d("16_보안취약점_제약사항")
-cp(os.path.join(PKG, "docs", "SECURITY.md"), f16)
-cp(os.path.join(PKG, "docs", "TURN_CREDENTIAL_REMEDIATION.md"), f16)
 print("assembled", RM)

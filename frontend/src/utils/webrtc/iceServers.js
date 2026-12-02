@@ -1,4 +1,4 @@
-// local-main: 운영 TURN 주소·자격증명 기본값을 제거했다(docs/handover/SECURITY_AUDIT.md).
+// local-main: TURN 주소·자격증명은 소스에 두지 않고 빌드 시 주입한다.
 // 빌드 시 VITE_TURN_HOST(예: 192.168.0.10:3478)·VITE_TURN_USERNAME·VITE_TURN_CREDENTIAL 을 모두 주면 TURN 을 쓰고,
 // 하나라도 없으면 STUN 만 쓴다(같은 LAN 안 화상은 대부분 STUN/host 후보로 충분).
 const TURN_HOST = import.meta.env.VITE_TURN_HOST || '';

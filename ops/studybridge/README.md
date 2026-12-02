@@ -83,7 +83,7 @@ chmod +x *.sh scripts/*.sh && ./install.sh && ./verify.sh
 | `app/` | `release/`(APK·version.json·SHA256SUMS·build-info), `www/`(다운로드 안내 페이지). Android 소스는 넣지 않았다(docs/ANDROID_APP.md §4) |
 | `config/` | nginx 설정(tls-proxy·app), FastAPI 운영 튜닝 값(비밀 없음) |
 | `scripts/` | 백업·복원·APK 교체·인증서 생성·MinIO 초기화·API 통합 검사 |
-| `docs/` | 아키텍처·DB·Android·외부 AI·AWS 독립·보안·테스트 결과·ADR |
+| `docs/` | 아키텍처·DB·Android·외부 AI·AWS 독립·테스트 결과·ADR |
 | `SHA256SUMS` | 패키지 전체 파일 무결성 — `sha256sum -c SHA256SUMS` (Windows: `Get-FileHash`) |
 
 ## 5. 외부 AI 서버 연결(선택)
@@ -99,7 +99,7 @@ OPENAI_API_KEY=                                # 선택: 2·3차 에이전트·�
 임베딩(RAG)은 기본값 `SB_HF_HUB_OFFLINE=1` 로 **모델 자동 다운로드를 막아 둡니다** — 캐시 볼륨에 모델을 직접 복원한 경우에만 동작합니다.
 
 ## 6. Android 앱
-> local-main 저장소와 GitHub Release 에는 APK 가 없습니다. 아래 참고용 APK 는 학교 내부 인수인계 패키지에만 있고, **운영 TURN 자격증명이 들어 있어 공개 배포하지 않습니다**. 각 서버에서 개별 빌드하세요(루트 README 19·20장).
+> local-main 저장소와 GitHub Release 에는 APK 가 없습니다. 아래 참고용 APK 는 학교 내부 인수인계 패키지에만 있고, **운영 TURN 자격증명이 들어 있어 공개 배포하지 않습니다**. 각 서버에서 개별 빌드하세요(루트 README 18장).
 
 `app/release/StudyBridge-latest.apk` 는 **`https://10.30.4.163:8443` 서버와 그 서버의 사설 CA 로 빌드된 참고용 APK** 입니다.
 다른 주소·인증서로 설치한 서버에서는 앱이 접속하지 못합니다 → `docs/ANDROID_APP.md` 의 재빌드 절차 후 `.\scripts\update-apk.ps1` 로 교체하세요.
@@ -107,11 +107,11 @@ OPENAI_API_KEY=                                # 선택: 2·3차 에이전트·�
 
 ## 7. 알려진 제약(정직한 현재 상태)
 * AI 실제 추론(학습메이트 답변·퀴즈·요약·비전)은 이 패키지로 **검증하지 않았습니다**(NOT TESTED). 외부 AI 서버 연결은 설정·도달성만 확인했습니다.
-* 이미지 취약점: FastAPI Critical 24 / High 171, 백엔드 Critical 14 / High 57(운영과 같은 버전 고정). **운영 배포 적합 판정을 받은 이미지가 아닙니다** — `docs/SECURITY.md`.
+* 이미지 취약점: FastAPI Critical 24 / High 171, 백엔드 Critical 14 / High 57(운영과 같은 버전 고정). **운영 배포 적합 판정을 받은 이미지가 아닙니다**.
 * 그룹 화상(OpenVidu/coturn)은 Windows Docker Desktop 에서 동작하지 않습니다(BLOCKED). Linux + 공인 IP 서버에서 `--profile media`.
 * 비밀번호 찾기 메일은 SMTP 설정이 있어야 합니다(없으면 해당 기능만 503).
 * FastAPI 의 학습 데이터 수집 경로(`ai.training_*`)는 이미지에 asyncpg 가 없어 동작하지 않을 가능성이 큽니다(운영 ai07 과 같은 구성, 코드 정적 조사 — 미실행).
-* 이 패키지의 frontend 이미지와 APK 에는 기존 소스에 하드코딩된 운영 TURN 자격증명이 들어 있습니다 — **패키지를 외부에 공개 업로드하지 마세요**(`docs/TURN_CREDENTIAL_REMEDIATION.md`).
+* 이 패키지의 frontend 이미지와 참고용 APK 는 **외부에 공개 업로드하지 마세요**. 공개 배포가 필요하면 local-main 소스로 다시 빌드합니다(루트 README 11·18장).
 * 테스트 결과 전체: `docs/TEST_RESULTS.md`.
 
 ## 8. 포트가 이미 사용 중일 때 · 기존 APK 를 새 서버에 연결할 때

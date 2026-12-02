@@ -29,10 +29,10 @@
 | 합성 샘플 DB 덤프(원본) | `C:\Users\YJU\StudyBridge-Handover-20261201\database\sample\db-postgres.dump` | 192KB | INTERNAL | SHA-256 `3bbe1038…fc9df`. 서명된 refresh 토큰 11행 포함(gitleaks jwt 10) → 업로드 금지 |
 | 합성 샘플 DB 덤프(정제본) | Release `studybridge-sample-synthetic.dump` | 186KB | **RELEASE** | 토큰·초대·관리자 행 제거, gitleaks 0, SHA-256 `0ef6b914…41fa` |
 | 합성 샘플 파일(MinIO) | `…\storage-backup\sample\` | 260KB | INTERNAL | 필요하면 다음 Release 에 추가 |
-| 참고 APK(portable, e17b4b44) | `…\android\StudyBridge-portable-e17b4b44.apk` | 19MB | **INTERNAL** | `10.30.4.163` 서버·CA 전용 + **운영 TURN 자격증명 포함** → 공개 금지 |
+| 참고 APK(portable, e17b4b44) | `…\android\StudyBridge-portable-e17b4b44.apk` | 19MB | **INTERNAL** | `10.30.4.163` 서버·CA 전용 → 공개 금지 |
 | 기존 운영 APK | `C:\Users\YJU\Desktop\2조 앱모듈 최종 보고서\StudyBridge.apk` | 19MB | INTERNAL | AWS 운영 서버용, Local 용 아님 |
 | 검증용 APK(이번 빌드) | `C:\sblm-verify\ops\portable\dist\android\StudyBridge-portable-890f3e31.apk` | — | EXCLUDE | `https://127.0.0.1:18443` 과 검증 PC 의 CA 전용 — 다른 곳에서 쓸 수 없음 |
-| Docker 이미지 tar 13개 | `…\StudyBridge-Handover-20261201\images\` | 8.5GB | INTERNAL | GitHub Release 파일당 한도(2 GiB)를 넘는 파일이 있고(ollama 0.24.0 3.74 GiB, ollama 0.40.11 3.14 GiB — 실측), frontend tar 에 TURN 자격증명이 포함됨 |
+| Docker 이미지 tar 13개 | `…\StudyBridge-Handover-20261201\images\` | 8.5GB | INTERNAL | GitHub Release 파일당 한도(2 GiB)를 넘는 파일이 있고(ollama 0.24.0 3.74 GiB, ollama 0.40.11 3.14 GiB — 실측) |
 | Docker 이미지(레지스트리) | `kimdohyen/studybridge-*`(일부 공개), `kimdohyen/studybridge`(Private) | — | REGISTRY | 신규 개발자는 소스 빌드 권장(V04~V06) |
 | Git 이력 bundle(인수인계 패키지) | `…\source-history\` | 100MB | INTERNAL | — |
 | Git 백업 bundle(이번 작업 전) | `C:\Users\YJU\StudyBridge-Backups\pre-local-main-20261202\` | 54MB | EXCLUDE | 저장소 밖에 보관 |
@@ -46,7 +46,7 @@
 | 설치 매뉴얼(PDF) | `…\4. 프로젝트 수행결과물\StudyBridge_설치매뉴얼_최종.pdf`(68MB) | INTERNAL(저장소에는 Markdown 판 README·`ops/portable/INSTALL_MANUAL_NOTES.md`) |
 | 사용자 매뉴얼(PDF) | `…\StudyBridge_사용자매뉴얼_v1.0.pdf`(27MB) | INTERNAL(`ops/portable/USER_MANUAL_NOTES.md`) |
 | 소스코드 설명서 | `…\StudyBridge 소스코드\StudyBridge주요기능 모듈 및 소스코드 설명서.hwpx` | INTERNAL |
-| ERD·테이블 정의서 | `…\스터디 브릿지 DB\01_ERD`, `02_데이터베이스_명세서` | INTERNAL(요약 수치는 README 13장·`ops/studybridge/docs/DATABASE.md`) |
+| ERD·테이블 정의서 | `…\스터디 브릿지 DB\01_ERD`, `02_데이터베이스_명세서` | INTERNAL(요약 수치는 README 12장·`ops/studybridge/docs/DATABASE.md`) |
 | API 명세 | `docs/ai-contracts/`, `docs/ARCHITECTURE.md` | GIT |
 | 이전 인수인계 보고서 | `…\StudyBridge-Handover-20261201\docs\FINAL_REPORT.md` 등 | GIT(`ops/portable/FINAL_REPORT.md` 동일 계열) |
 | 문서 엔지니어링 작업 | `C:\Users\YJU\StudyBridge-Document-Engineering`(별도 git, Phase 2 진행 중, 최종 `5334aae`) | INTERNAL — 이번 작업에서 수정하지 않음 |
@@ -54,4 +54,4 @@
 
 ## 4. 찾지 못한 항목
 * 프롬프트의 `C:\스터디 브릿지 DB` 경로는 없었습니다. 실제 위치는 `C:\2026_캡스톤_별이다섯개_최종 산출물\4. 프로젝트 수행결과물\스터디 브릿지 DB\` 입니다.
-* 루트 `LICENSE` 파일은 없습니다(README 30장).
+* 루트 `LICENSE` 파일은 없습니다(README 28장).

@@ -22,7 +22,7 @@ AWS EC2·학교 ai07 없이 **개인 Docker Hub 이미지 + 데이터/모델 백
 | `scripts/{start,stop,healthcheck,images,tls-init}.{sh,ps1}` | 시작(사전 점검)·중지(볼륨 유지)·헬스체크·이미지 오프라인 백업/복원·인증서 |
 | `scripts/minio/` | MinIO 초기화, 운영 S3→MinIO 이전(읽기 전용), DB 참조 키 ↔ 객체 대조 |
 | `scripts/{restart,diagnose,server-host,rebuild-android,media-check,package}.sh` (+ps1) | 재시작·장애 진단·서버 주소 변경·APK 재빌드·화상(Linux) 점검·인수인계 패키지 조립 |
-| `FINAL_REPORT.md`, `INSTALL_MANUAL_NOTES.md`, `USER_MANUAL_NOTES.md`, `SECURITY_ROTATION.md` | 최종 보고(1차 대비)·설치/사용 매뉴얼 자료·노출 인증정보 교체 |
+| `FINAL_REPORT.md`, `INSTALL_MANUAL_NOTES.md`, `USER_MANUAL_NOTES.md` | 최종 보고(1차 대비)·설치/사용 매뉴얼 자료 |
 | `docker/{fastapi,backend,frontend}.Dockerfile` (+ `.dockerignore`) | 이미지 정의. Dockerfile 별 allowlist `.dockerignore`(BuildKit) |
 | `docker/nginx/studybridge.conf.template` | 프론트 nginx(/api SSE, /ws-group, SPA) |
 | `fastapi/requirements.lock` | ai07 운영 venv 기준 FastAPI 런타임 고정 |

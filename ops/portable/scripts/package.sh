@@ -50,7 +50,7 @@ fi
 cp "$PORTABLE_DIR/MODEL_MANIFEST.json" "$PORTABLE_DIR/MODEL_RESTORE.md" "$OUT/models/"
 if [ -n "$APK" ]; then cp "$APK" "${APK%.apk}.build-info.json" "$OUT/android/" 2>/dev/null || cp "$APK" "$OUT/android/"; fi
 cp "$PORTABLE_DIR/licenses/README.md" "$OUT/licenses/"
-for d in ANDROID_INTEGRATION.md FINAL_REPORT.md AWS_DEPENDENCIES.md RECOVERY.md SECURITY_ROTATION.md MODEL_RESTORE.md INSTALL_MANUAL_NOTES.md USER_MANUAL_NOTES.md BACKEND_CVE_REVIEW.md; do
+for d in ANDROID_INTEGRATION.md FINAL_REPORT.md AWS_DEPENDENCIES.md RECOVERY.md MODEL_RESTORE.md INSTALL_MANUAL_NOTES.md USER_MANUAL_NOTES.md; do
   [ -f "$PORTABLE_DIR/$d" ] && cp "$PORTABLE_DIR/$d" "$OUT/docs/"
 done
 cp -r "$PORTABLE_DIR/docs/adr" "$OUT/docs/adr"

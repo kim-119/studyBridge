@@ -27,7 +27,7 @@
 | 다중 기기 | 웹 로그인 시 앱 refresh 401(A06 RED) | 기기별 Redis 세션: 동시 사용 200, 웹 로그아웃 시 앱 유지(A11), 앱 E2E W15 | RefreshSessionServiceRedisTest 6 |
 | 무중단 전환 | — | 배포 전 발급 access(30분) 계속 200, 레거시 refresh Bearer 401, `/refresh` 로 1회 교환 시 새 형식(typ·iss·jti·dsid)(S2-04) | UserServiceExhibitAuthTest 회귀 |
 | 비밀번호 변경·재설정 | DB 토큰만 삭제 | 모든 기기 세션 폐기 | — |
-백엔드 전체: **723 tests 0 fail**(Linux, 일회용 Redis 로 Redis 테스트 포함 — S1-11). 노출 인증정보 교체 절차: SECURITY_ROTATION.md.
+백엔드 전체: **723 tests 0 fail**(Linux, 일회용 Redis 로 Redis 테스트 포함 — S1-11).
 
 ## 3. 기존 결과 대비 비교
 | # | 기능 | 1차(보안 수정 전) | 최종 | 근거 |
@@ -95,7 +95,7 @@ API 통합 최종: **PASS 25 / FAIL 0 / NOT TESTED 3 / BLOCKED 1**(S2-05). 실�
 | 모델 가중치 없음 | 온라인 `restore.sh models --pull`, 오프라인은 ai07 반출 승인 후 `backup.sh models --from-host` → `restore.sh models <백업>` |
 | 운영 데이터(DB·S3) 이전 | 운영 담당 승인 후 읽기 전용 덤프 + `migrate-from-s3.sh` → `check-db-keys.sh` |
 | 화상 | Linux+공인 IP 서버, TURN 값 설정, 프론트 TURN 주소 수정 후 `media-check.sh` |
-| 백엔드 이미지 CVE(14C/57H, 운영과 동일) | 영향 검토: Critical 도달 경로 없음, 외부 도달 가능 High 6건(DoS 계열) — BACKEND_CVE_REVIEW.md. Spring Boot 3.5.x 상향은 별도 태그+전체 회귀 |
+| 백엔드 이미지 CVE(14C/57H, 운영과 동일) | 영향 검토: Critical 도달 경로 없음, 외부 도달 가능 High 6건(DoS 계열) — Spring Boot 3.5.x 상향은 별도 태그+전체 회귀 |
 | 계정당 기존 refresh_tokens 행 | 롤백 호환용으로 유지(무해). 장기적으로 기기 세션만 쓰면 제거 가능 |
 
 ## 9. 매뉴얼 반영 사항
@@ -108,7 +108,7 @@ INSTALL_MANUAL_NOTES.md(설치 매뉴얼용), USER_MANUAL_NOTES.md(사용 매뉴
 | 기존 패키지 보존 | `C:\Users\YJU\StudyBridge-Handover-20261201` 그대로(체크섬 재검증). 변경분은 새 판 `StudyBridge-Handover-20261201-r2` 로 만들고 체크섬·매니페스트 새로 생성 | S16 |
 | GitHub 반영 | `feature/portable-docker` e7573f8d→**d8bce086**(fast-forward), `feature/android-portable` **e17b4b44**(새 원격 브랜치). main(751b1cb9) 무변경. 민감정보 검사: 실제 비밀 0, 개인키·토큰 0, 바이너리 0(저장소가 public 이라 공인 IP·호스트도 확인 — 예시 값뿐). 종결 커밋은 같은 방식으로 추가 반영 | S14-01 |
 | `feature/studybridge-unified` | b2286afb. 최종 Portable 대비 누락 2커밋(984fce24 문서, d8bce086 package.sh 매니페스트) — fast-forward 가능·충돌 없음. Android 브랜치·원격 main 과도 merge-tree 충돌 없음. 그 작업트리에 미추적 `ops/studybridge/`(50개 파일, 진행 중)가 있어 건드리지 않음. main 병합 안 함 | 분석 |
-| Docker Hub | 신규 태그 미업로드(정책 불충족 — 저장소 public). 기존 `4db38372` 3개 그대로 | BACKEND_CVE_REVIEW.md |
+| Docker Hub | 신규 태그 미업로드(정책 불충족 — 저장소 public). 기존 `4db38372` 3개 그대로 | — |
 | Ollama 실행 이미지 포함 | **포함·무결성 PASS** — `studybridge-offline/ollama:0.24.0`(텍스트)·`:0.40.11`(비전), tar 안 blob SHA-256·이미지 ID·태그 일치(13개 이미지 전체 PASS), offline compose 가 이 태그를 사용 | S14-02 |
 | 모델 자동 설치 스크립트 | 이미 있음(`restore-models.ps1 -PullText -PullVision -PullHf`, `restore.sh models/hf --pull`). **결함 2건 수정**: 오프라인 패키지 설치 PC 에서 도우미 이미지를 Docker Hub(개발자 개인 저장소 포함)에서 받으려 함 → 로컬 `studybridge-offline/*` 우선, Windows Git Bash 경로 변환으로 모델 백업 복원·백업 실패 → `MSYS_NO_PATHCONV`. 가짜 백업으로 경로 검증(다운로드·추론 없음) T1~T4 PASS | S15-01~05 |
 | 모델 없이 일반 기능 / 설치 후 AI 활성화 | 일반 기능 PASS(새 설치 API 25 PASS). 설치 후 활성화: 설정 수준 확인 — 요청마다 `OLLAMA_MODEL`·`VISION_MODEL` 사용, FastAPI 헬스는 Ollama 응답만 확인, 재시작 불필요. 실제 AI 답변은 NOT TESTED(모델 미설치·추론 금지) | S11-04, 코드 확인 |

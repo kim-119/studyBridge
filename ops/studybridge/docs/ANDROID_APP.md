@@ -15,7 +15,7 @@
 | SHA-256 | `5c36af0123d3661b10b5103678b886a76512cd3e9c3e9f00ba24d8c546f7f913` (19,299,942 bytes) |
 | 패키지 / 버전 | `kr.co.studybridge.app.portable` / versionCode 1, versionName 1.0-portable (aapt 실측), minSdk 24, targetSdk 36 |
 | 서명 | 디버그(debug-portable) — 운영 Play 스토어 앱과 나란히 설치되는 별도 패키지 |
-| 소스 | GitHub kim-119/studyBridge `feature/android-portable` `e17b4b44` (main `0e626b26` + portable 빌드 타입), 작업트리 깨끗한 상태 빌드. **이 패키지에는 소스를 넣지 않았다** — 소스(웹 `StudyRoom.jsx`·`utils/webrtc/iceServers.js`)에 운영 TURN 자격증명이 하드코딩돼 있기 때문(SECURITY.md §3) |
+| 소스 | GitHub kim-119/studyBridge 커밋 `e17b4b44`(main `0e626b26` + portable 빌드 타입, 현재 `local-main` 에 통합), 작업트리 깨끗한 상태 빌드. **이 패키지에는 소스를 넣지 않았다** — 소스(웹 `StudyRoom.jsx`·`utils/webrtc/iceServers.js`)에 운영 TURN 자격증명이 하드코딩돼 있기 때문(SECURITY.md §3) |
 | 접속 서버 | `https://10.30.4.163:8443` 고정, 신뢰 CA 지문 `39:09:4B:D0:…:E6:81`(빌드 PC 의 사설 CA) — `app/release/build-info.json` |
 
 **중요**: 이 APK 는 위 서버 주소와 CA 로만 접속한다. 새 PC 에 설치한 서버는 새 CA 를 만들기 때문에(install) 이 APK 로는 접속되지 않는다 → 재빌드 필요.
