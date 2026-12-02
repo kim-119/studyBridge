@@ -99,6 +99,8 @@ OPENAI_API_KEY=                                # 선택: 2·3차 에이전트·�
 임베딩(RAG)은 기본값 `SB_HF_HUB_OFFLINE=1` 로 **모델 자동 다운로드를 막아 둡니다** — 캐시 볼륨에 모델을 직접 복원한 경우에만 동작합니다.
 
 ## 6. Android 앱
+> local-main 저장소와 GitHub Release 에는 APK 가 없습니다. 아래 참고용 APK 는 학교 내부 인수인계 패키지에만 있고, **운영 TURN 자격증명이 들어 있어 공개 배포하지 않습니다**. 각 서버에서 개별 빌드하세요(루트 README 19·20장).
+
 `app/release/StudyBridge-latest.apk` 는 **`https://10.30.4.163:8443` 서버와 그 서버의 사설 CA 로 빌드된 참고용 APK** 입니다.
 다른 주소·인증서로 설치한 서버에서는 앱이 접속하지 못합니다 → `docs/ANDROID_APP.md` 의 재빌드 절차 후 `.\scripts\update-apk.ps1` 로 교체하세요.
 웹의 "앱 다운로드" 화면과 Spring `/api/app/version` 은 `app/release/version.json` 을 그대로 보여 줍니다.

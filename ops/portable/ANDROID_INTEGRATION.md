@@ -96,7 +96,7 @@ presigned URL 은 Spring 이 `AWS_S3_PUBLIC_ENDPOINT=https://SB_PUBLIC_HOST:8443
 ```powershell
 # Windows(PowerShell 7) — 사전: Docker Desktop, Git for Windows. 패키지 폴더의 ops\portable 에서
 .\scripts\install.ps1 -Mode standalone -LocalDb -PublicHost <서버IP> -HttpsBind <서버IP> -Offline ..\..\images   # 또는 -Gpu
-.\scripts\restore.ps1 db <백업>\db-postgres.dump          # (기존 데이터) 빈 DB 에만
+.\scripts\restore.ps1 db <백업>\db-postgres.dump          # (기존 데이터) 데이터 없는 새 설치 DB 에만(사용자 데이터가 있으면 거부)
 .\scripts\restore.ps1 storage <백업>                      # (기존 파일) 빈 버킷에만
 bash scripts/minio/check-db-keys.sh                       # DB 참조 파일 누락 확인
 .\scripts\healthcheck.ps1

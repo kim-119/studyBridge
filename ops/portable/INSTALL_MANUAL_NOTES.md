@@ -30,9 +30,9 @@ scripts/install.sh --mode standalone --localdb --public-host <서버IP> --https-
 
 ## 4. PostgreSQL 덤프 복원 — P11-10
 ```
-scripts/restore.sh db <백업>/db-postgres.dump      # 비어 있는 DB 에만(테이블 있으면 거부)
+scripts/restore.sh db <백업>/db-postgres.dump      # 데이터 없는 새 설치 DB 에만(관리자 1명만 있는 상태 허용, 사용자 데이터가 있으면 거부)
 ```
-`rag.document_chunk already exists` 류 오류 7건은 초기화 스크립트가 만든 객체와 겹쳐서 생기는 정상 메시지(복원 후 public 45 테이블 확인).
+(local-main `e52a0e11` 이후) 새로 설치한 DB 를 알아보면 spring·fastapi 를 멈추고 public·rag·ai 스키마를 비운 뒤 `pg_restore --single-transaction` 으로 복원하고 `start.sh` 로 다시 시작합니다. 그래서 이전의 `rag.document_chunk already exists` 경고는 더 이상 나지 않습니다(2026-12-02 V36 실측: pg_restore 오류 0, 데이터가 있는 DB 는 거부).
 
 ## 5. MinIO(파일 저장소) — P2-16, P11-12~16, S5-02
 * 자동: install/start 가 `minio-init`(버킷·비공개·앱 전용 사용자) 실행.

@@ -29,6 +29,8 @@
 * 인수인계 패키지 샘플 덤프에 서명된 refresh 토큰 11행이 있습니다(합성 계정) → Release 에는 정제본만 업로드
 
 ## 4. 처리 순서 제안
+> 항목별 절차·서비스 영향도·롤백: [SECURITY_ROTATION_PLAN.md](SECURITY_ROTATION_PLAN.md)
+
 1. I-1, I-2, I-4 교체(당일)
 2. D-1 공유 해제
 3. I-3, I-5, I-6

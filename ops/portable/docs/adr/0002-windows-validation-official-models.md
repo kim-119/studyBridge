@@ -61,7 +61,7 @@ restore-models.ps1)에서 기존 가드가 "볼륨 사용 중"으로 복원을 �
 - 공식 레지스트리/허브가 해당 digest/revision 을 내리면 백업 경로(반출 승인)가 필요해진다
 - `.gitattributes` 도입 후 기존 CRLF 클론은 재체크아웃이 필요하다(WINDOWS_INSTALL_GUIDE 참고)
 
-- localdb initdb 로 `rag` 스키마가 먼저 생기므로, 같은 볼륨에 운영 덤프를 `restore.sh db` 로 넣으면 `rag` 객체가 이미 있다는 pg_restore 경고가 난다(데이터 COPY 는 컬럼이 같으면 진행). 운영 덤프 복원은 이번 검증 범위 밖(NOT TESTED)
+- localdb initdb 로 `rag` 스키마가 먼저 생기므로, 같은 볼륨에 운영 덤프를 `restore.sh db` 로 넣으면 `rag` 객체가 이미 있다는 pg_restore 경고가 난다(데이터 COPY 는 컬럼이 같으면 진행). 운영 덤프 복원은 이번 검증 범위 밖(NOT TESTED). → 후속(local-main `e52a0e11`, 2026-12-02): 새 설치 DB 복원 시 rag·ai 스키마를 먼저 비워 이 경고를 없앴다(합성 덤프로 V36 PASS)
 
 ### Risks
 - 기존 앱 결함(이관과 무관, 운영 동일): `search_similar_chunks/search_candidate_chunks(material_id=None)` 은 psycopg3 에서 `could not determine data type of parameter $2` 로 실패한다. `rag_pipeline` 은 근거 없음으로 진행, `pdf_rag` 는 예외. 앱 소스는 바꾸지 않았다(최소 변경·운영 동일성)
