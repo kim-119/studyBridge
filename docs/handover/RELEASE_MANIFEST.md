@@ -1,4 +1,11 @@
-# RELEASE_MANIFEST — `local-v1.0.0`
+# RELEASE_MANIFEST — `local-v1.0.1`(현행) / `local-v1.0.0`
+
+| 태그 | 대상 커밋 | 상태 |
+|---|---|---|
+| **`local-v1.0.1`** | 이 문서를 포함한 local-main 커밋(`restore.sh` 새 설치 복원 수정 `e52a0e11` 포함) | **현행** — README 링크 대상 |
+| `local-v1.0.0` | `08431cf6` | 보존(태그를 덮어쓰지 않음). 이 커밋의 `restore.sh db` 는 설치 직후 DB 를 거부하는 결함(D5)이 있어, Release 설명에 v1.0.1 로 안내를 추가함 |
+두 Release 의 Asset 4개는 같은 파일입니다(SHA-256 동일).
+
 
 * 제목: **StudyBridge Local v1.0.0 — Portable & Standalone Edition**
 * 태그: `local-v1.0.0` → **`08431cf6041fe1172dacac5bdd5d4ee76c526482`**(push 후 보안 게이트를 통과한 local-main 커밋. 생성 전 같은 태그·Release 없음 확인)

@@ -4,7 +4,7 @@
 | 항목 | 결과 |
 |---|---|
 | local-main | https://github.com/kim-119/studyBridge/tree/local-main — 독립(orphan) 이력, 기본 브랜치는 `main` 유지 |
-| Release | https://github.com/kim-119/studyBridge/releases/tag/local-v1.0.0 → `08431cf6` |
+| Release | **https://github.com/kim-119/studyBridge/releases/tag/local-v1.0.1**(현행, restore 수정 포함) · local-v1.0.0(`08431cf6`, 보존 — D5 결함 이전) |
 | 신규 사용자 실행 | `git clone -b local-main --single-branch …` → `ops/portable` → `install.ps1 -Build` (GitHub clone 으로 재현 PASS, V30) |
 | 검증(clean-room + V30) | **PASS 32 / FAIL 0 / BLOCKED 1 / NOT TESTED 4**, 재구성 회귀 G1~G6 PASS — [DEPLOYMENT_VALIDATION.md](DEPLOYMENT_VALIDATION.md) |
 | 기존 25 케이스 API | 최종 코드에서 PASS 25 / FAIL 0 / NOT TESTED 3 / BLOCKED 1, 재시작 영속 5/5(두 번 — clean clone, GitHub clone) |
@@ -18,9 +18,9 @@
 | 재구성 전(merge 기반 local-main) | `1533f8f08add90fafdc205f0a2afd5376153c74a`(트리 `7996aa71`) | main 이력 상속. **push 하지 않음**. 로컬 브랜치 `backup/local-main-merged-20261202` + bundle 로 보존 |
 | 독립 루트 | `5dbed177` (트리 `8bc3122a`) | 위 트리 + 테스트 픽스처 2개만 다름 |
 | AWS 배포 워크플로 제거 | `1c61291a` | `cd.yml`, `android-release.yml`(local-main 에서만 제거) |
-| 문서·보안 기록 | `d2bb70a2`, `08431cf6`(← Release 태그) | ADR-0006, SECURITY_INCIDENT, 증거 |
+| 문서·보안 기록 | `d2bb70a2`, `08431cf6`(← local-v1.0.0) | ADR-0006, SECURITY_INCIDENT, 증거 |
 | 복원 결함 수정(V30 에서 발견) | `e52a0e11` | `restore.sh db` 를 새 설치 DB 에서 쓸 수 있게 하고 회귀 테스트 추가 |
-| 최종 HEAD | 이 문서를 포함한 커밋(`git log -1 origin/local-main`) | |
+| 최종 문서 | `e8a462b9` → 이 수정 커밋(← **local-v1.0.1**) | |
 
 ### 신규 커밋 12개 작업 내용 보존
 모두 보존했습니다(SHA 는 바뀜). 대응표는 루트 커밋 `5dbed177` 메시지에 있습니다. 트리 비교 결과, 1,956개 파일 중 의도한 2개(픽스처)를 빼면 바이트 단위로 같습니다([reconstruction-integrity.log](evidence/reconstruction-integrity.log)).

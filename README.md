@@ -342,14 +342,14 @@ flowchart LR
 | 테이블 개수 | `select table_schema, count(*) from information_schema.tables where table_schema in ('public','ai','rag') and table_type='BASE TABLE' group by 1;` |
 | 덤프 형식 확인 | `pg_restore -l <파일> \| head` (Format: CUSTOM 이면 `pg_restore`, 평문 SQL 이면 `psql -f`) |
 | 덤프 복원 | `scripts/restore.sh db <덤프파일>` — **데이터 없는 새 설치 로컬 DB 에만** 씁니다(데이터가 있으면 거부). RDS 로의 복원은 스크립트가 거부합니다 |
-| 합성 샘플 데이터 | [Release `local-v1.0.0`](https://github.com/kim-119/studyBridge/releases/tag/local-v1.0.0) 의 `studybridge-sample-synthetic.dump`(테스트 계정 @portable.test 14개, 토큰·관리자 행 제거) — 아래 13.1 |
+| 합성 샘플 데이터 | [Release `local-v1.0.1`](https://github.com/kim-119/studyBridge/releases/tag/local-v1.0.1) 의 `studybridge-sample-synthetic.dump`(테스트 계정 @portable.test 14개, 토큰·관리자 행 제거) — 아래 13.1 |
 | 표준 스키마 SQL | `ops/studybridge/database/init/*.sql` (DDL 54테이블·DCL·Seed, 데이터 없음) |
 
 ### 13.1 합성 샘플 덤프 받기·복원
 ```bash
 cd ops/portable
-curl -LO https://github.com/kim-119/studyBridge/releases/download/local-v1.0.0/studybridge-sample-synthetic.dump
-curl -LO https://github.com/kim-119/studyBridge/releases/download/local-v1.0.0/SHA256SUMS
+curl -LO https://github.com/kim-119/studyBridge/releases/download/local-v1.0.1/studybridge-sample-synthetic.dump
+curl -LO https://github.com/kim-119/studyBridge/releases/download/local-v1.0.1/SHA256SUMS
 sha256sum -c SHA256SUMS --ignore-missing          # studybridge-sample-synthetic.dump: OK
 scripts/restore.sh db studybridge-sample-synthetic.dump   # 새로 설치한(빈) DB 에만
 ```
@@ -548,7 +548,7 @@ install 은 멱등입니다. 기존 `.env` 비밀·DB·파일·모델 볼륨은 
 | [ops/studybridge/docs/DATABASE.md](ops/studybridge/docs/DATABASE.md) | DB 구조·DDL/DML/DCL |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/ai-contracts/](docs/ai-contracts/) | 전체 아키텍처·AI API 계약 |
 | [docs/handover/](docs/handover/) | 최종 인수인계 보고서·검증·보안 감사·보안 사고 대응·제약사항 |
-| [GitHub Release `local-v1.0.0`](https://github.com/kim-119/studyBridge/releases/tag/local-v1.0.0) | 합성 샘플 DB 덤프·설정 템플릿·SHA256SUMS |
+| [GitHub Release `local-v1.0.1`](https://github.com/kim-119/studyBridge/releases/tag/local-v1.0.1) | 합성 샘플 DB 덤프·설정 템플릿·SHA256SUMS |
 | [docs/adr/](docs/adr/) · [ops/studybridge/docs/adr/](ops/studybridge/docs/adr/) | 아키텍처 결정 기록 |
 
 설치·사용 매뉴얼 PDF, 소스코드 설명서(hwpx), ERD 원본, 홍보 영상 같은 대용량·제출용 산출물은 학교 내부 인수인계 자료로만 전달합니다. 팀 Google Drive 폴더는 공유 범위 검수가 끝날 때까지 이 README 에서 링크하지 않습니다([docs/handover/SECURITY_INCIDENT.md](docs/handover/SECURITY_INCIDENT.md) §2).
