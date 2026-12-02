@@ -1,0 +1,16 @@
+## orphan reconstruction integrity (2026-12-02)
+merged local-main 1533f8f0 tree 7996aa71e171f5fbb88d40df929178e07b0eb37e files=1956
+orphan root 5dbed177 tree 8bc3122a67aed6d87d3c61a2595d5b56c64ddbb2
+$ git diff --stat 1533f8f0 5dbed177
+ fastapi/tests/test_vision_api.py                       | 10 ++++++++--
+ ops/portable/tests/static/test_storage_tls_contract.py |  6 ++++--
+ 2 files changed, 12 insertions(+), 4 deletions(-)
+$ git diff --stat 5dbed177 1c61291a
+ .github/workflows/android-release.yml | 268 -----------------------
+ .github/workflows/cd.yml              | 387 ----------------------------------
+ 2 files changed, 655 deletions(-)
+$ git merge-base local-main origin/main
+(none — no shared history)
+fixture values identical: True True True (python equality check)
+fastapi/tests/test_vision_api.py: 100 passed before, 100 passed after
+ops/portable/tests/static: 101 passed after

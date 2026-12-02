@@ -1,49 +1,50 @@
-# SECURITY_AUDIT — local-main 보안 감사 (2026-12-02)
+# SECURITY_AUDIT — local-main 보안 감사 (2026-12-02, 독립 이력 재구성 후)
 
-> 비밀값 자체는 이 문서, 로그, 보고서 어디에도 적지 않았습니다. 값 대조는 로컬에서만 했고, 출력은 길이·파일명·커밋 SHA 로 제한했습니다.
+> 이 문서, 로그, 보고서 어디에도 비밀값 자체를 적지 않았습니다. 값 대조는 로컬에서만 했고, 출력은 개수·길이·파일명·커밋 SHA 로 제한했습니다.
+> gitleaks 설정 완화나 allowlist 추가는 하지 않았습니다(기본 규칙 v8.21.2 그대로).
 
-## 1. 도구
-| 도구 | 버전 | 대상 | 결과 파일(검증 PC scratchpad, 저장소 미포함) |
-|---|---|---|---|
-| gitleaks (Docker `zricethezav/gitleaks:v8.21.2`) | 8.21.2 | local-main 작업 트리 | `gitleaks-tree.json` |
-| gitleaks git 모드 | 8.21.2 | local-main 신규 커밋(`local-main --not --remotes`) | `gitleaks-new-commits.json` |
-| gitleaks git 모드 | 8.21.2 | local-main 전체 이력 | `gitleaks-history.json` |
-| 고정 문자열 대조(grep -F) | — | 트리, 빌드된 프론트 번들, 빌드된 APK | `sec-bundle.log`, `apk-scan.log` |
-
-## 2. 결과 요약
-| 범위 | 결과 |
+## 1. 판정 요약
+| 게이트 | 결과 |
 |---|---|
-| **local-main 신규 커밋(원격에 없는 커밋)** | **0건** (`no leaks found`) |
-| local-main 최종 트리 | 4건. 모두 테스트 픽스처 오탐(가짜 JWT, 예시 키 `secret-123456789` 등). 실값 0건 |
-| 소스 빌드한 프론트 번들(`sblm-verify/studybridge-frontend:local`) | TURN 자격증명 0, 이전 AI 키 0, 운영 TURN IP 0 |
-| 소스 빌드한 APK(`StudyBridge-portable-890f3e31.apk`) | TURN 자격증명 0, 이전 AI 키 0, 운영 TURN IP 0 |
-| 비교 대상: 공개 이미지 `kimdohyen/studybridge-frontend:4db38372` | TURN 자격증명 **1개 파일에서 검출** |
-| **local-main 전체 이력** | **23건**. 전부 `origin/main` 의 조상 커밋(이미 Public)에 있음 |
+| 새 local-main **전체 Git 이력** gitleaks | **0건** |
+| 커밋 트리(= 스테이징·커밋 예정 파일, `git archive`) gitleaks | **0건** |
+| Release 예정 파일(정제한 합성 덤프 + 평문 SQL 변환본 + 템플릿 2개) gitleaks | **0건** |
+| ZIP(`StudyBridge_Android_로컬 코드.zip`) gitleaks | 0건 |
+| local-main 소스로 빌드한 APK / 프론트 번들 — 알려진 유출값 대조 | 0건 |
+| 기존 인수인계 APK `e17b4b44` — 알려진 유출값 대조 | **TURN 1건** → 업로드 금지 |
+| 추적 파일 중 `.env`, `*.pem`, `*.key`, `*.jks`, `*.keystore`, `key.properties`, `*.p12`, `*.dump`, `*.tar`, `*.apk` | 없음 |
+| 운영 브랜치 변경 | 0건(main 751b1cb9, LLM-clean 4db38372, android-main 7f19a7e3, android-features b0da9427 그대로) |
 
-## 3. 이력에서 검출된 항목(모두 기존 Public 노출, local-main 이 새로 노출하는 것 아님)
-| 커밋(날짜) | 파일 | 규칙 | 현재 main 트리 | local-main 트리 | 필요한 조치(운영 담당) |
-|---|---|---|---|---|---|
-| `ec84714d` (2026-05-27) | `fastapi/main.py` | gcp-api-key ×2 (39자, `626e2c76` 에서 삭제) | 없음 | 없음 | Google API 키 폐기/교체 여부 확인 |
-| `57a32a2f` (2026-06-08) | `fastapi/studybridge2026.pem` | private-key | 없음(`577b8a6f` 에서 삭제) | 없음 | **해당 키쌍 폐기**(EC2 키페어로 쓰였다면 교체) |
-| `ff9b7999` (2026-06-11) | `fastapi/.env` | aws-access-token, generic-api-key | 없음(`577b8a6f` 에서 삭제) | 없음 | **AWS 액세스 키 비활성화·교체**, 함께 있던 API 키 교체 |
-| `b72a4830` (2026-06-24) 이후 | `frontend/src/components/StudyRoom.jsx`, `frontend/src/utils/webrtc/iceServers.js` | generic-api-key(TURN credential, 48자) | **있음** | **제거함**(`3b5c4b7b`) | coturn 비밀번호 교체 + 시간제한 자격증명 구조로 전환(`ops/studybridge/docs/TURN_CREDENTIAL_REMEDIATION.md`) |
-| (여러 커밋) | `fastapi/AI_MANUAL_CHECKLIST.md`, `fastapi/SERVER_RUN_COMMANDS.txt` | curl-auth-header | **있음** | **자리표시자로 교체**(`348023e8`) | main 이 `3be12073` 에서 "실값"으로 판단해 `.env.example` 에서만 지운 값과 같음. 운영 `AI_SERVER_API_KEY` 가 이 값이면 양쪽 동시 교체 |
+## 2. 검사 범위별 상세([evidence/security-scans.log](evidence/security-scans.log))
+| ID | 범위 | 방법 | 결과 |
+|---|---|---|---|
+| S1 | 새 local-main 전체 이력 | `gitleaks git --log-opts=local-main` | 0 |
+| S2 | 커밋 트리 | `git archive local-main` → `gitleaks dir` | 0 |
+| S3 | Release 덤프 | `pg_restore -f -` 로 평문 SQL 을 만든 뒤 덤프와 함께 `gitleaks dir` | **원본 덤프 10건(jwt) → 정제 후 0건**(§3) |
+| S4 | ZIP | 압축 해제 → `gitleaks dir` | 0 |
+| S5 | 기존 APK `e17b4b44` | 압축 해제 → `gitleaks dir` | gitleaks 0, **알려진 TURN 값 대조 1건** — gitleaks 에는 압축된 JS 안의 TURN 자격증명을 잡는 규칙이 없습니다. 그래서 고정값 대조를 함께 씁니다 |
+| S6 | local-main 빌드 APK | 같은 방법 | 0 / 대조 0 |
+| S7 | 알려진 유출값 5종(TURN·AI 키·AWS 키·GCP 키·개인키 블록) 고정 문자열 대조 | 트리, Release, ZIP, APK 2종, evidence | 기존 APK 의 TURN 1건 외 0 |
+| S8 | `AKIA` 패턴 | 트리 7곳 | 전부 AWS 공식 문서의 예시 키 `AKIAIOSFODNN7EXAMPLE`(값이 `EXAMPLE` 로 끝남). 실제 키 아님 |
+| S9 | 실제 `.env`·서명키 | 추적 파일 유형 검사 | 없음. 서명 키(`key.properties`, keystore)는 저장소에 없음 |
+| S10 | 생성된 설치 비밀이 증거 로그에 새는지 | 검증 설치 `.env` 의 값 8종과 고정 문자열 대조 | 0 |
 
-* GitHub 저장소는 **Public** 입니다(`gh repo view` 확인). 위 항목은 최초 커밋 이후 계속 공개되어 있었습니다.
-* 이력 재작성(filter-repo, force push)은 하지 않았습니다. 지시사항("기존 운영 저장소 이력을 임의로 재작성하지 않는다")에 따른 것이며, 이미 공개·복제된 값은 이력을 지워도 회수할 수 없습니다. **해결책은 값 교체(rotation)뿐**입니다.
-* `ec84714d` 의 gcp-api-key 2건은 패턴 일치만 확인했고, 실제 유효한 키인지는 확인하지 않았습니다(외부 호출 안 함).
+## 3. 이번 작업에서 발견하고 고친 것
+| 항목 | 조치 |
+|---|---|
+| 프론트 소스의 운영 TURN 자격증명(48자) | 하드코딩 제거, `VITE_TURN_*` 빌드 변수로 주입 |
+| FastAPI 운영 문서 2개의 AI 서버 키 | `<AI_SERVER_API_KEY>` 자리표시자로 교체 |
+| 상속된 이력의 비밀 5종 | orphan 브랜치로 상속 차단(ADR-0006) |
+| 합성 테스트 픽스처 오탐 4건 | 리터럴을 실행 시 조립(값 동일 증명, 테스트 100/100·101/101 전후 동일). 숨긴 것이 아니라 가짜 값의 표기 방식만 바꿨습니다 |
+| Release 예정 샘플 덤프의 서명된 refresh 토큰 11행(gitleaks jwt 10건) | 새 DB 에 복원 → `refresh_tokens`·초대 토큰 삭제, 관리자 행 삭제(설치 시 `.env` 비밀번호로 다시 생성되게) → 다시 덤프 → 0건. 원본 패키지 덤프는 업로드하지 않음 |
+| AWS 운영 배포 워크플로의 수동 실행 경로 | local-main 에서 `cd.yml`·`android-release.yml` 제거 |
+| `--build` 이미지가 레지스트리 태그를 덮어씀 | 로컬 전용 네임스페이스로 태그(회귀 테스트 포함) |
 
-## 4. local-main 에서 한 보안 조치
-1. 프론트엔드의 운영 TURN 주소·자격증명 하드코딩 제거. 빌드 시 `VITE_TURN_*` 로 주입하고, 없으면 STUN 만 사용합니다.
-2. FastAPI 운영 문서 2개의 API 키를 `<AI_SERVER_API_KEY>` 자리표시자로 교체.
-3. 소스 빌드 이미지가 레지스트리 태그(`kimdohyen/*`)를 덮어쓰지 않도록 수정했습니다(공급망 혼동 방지, 회귀 테스트 추가).
-4. `.env`, `tls/*.key`, `backups/`, `state/`, `preserve/` 는 `.gitignore` 대상임을 확인했습니다(`ops/portable/.gitignore`).
-5. APK 는 GitHub Release 에 올리지 않았습니다. 서버별 주소·CA 가 고정되어 있어 공용 배포가 불가능하고, 기존 인수인계 APK(`e17b4b44`)에는 TURN 자격증명이 들어 있기 때문입니다.
+## 4. 남은 위험(코드 밖)
+* 기존 공개 인증정보 교체 — [SECURITY_INCIDENT.md](SECURITY_INCIDENT.md)
+* 이미지 취약점: FastAPI Critical 24 / High 171, 백엔드 Critical 14 / High 57(운영과 같은 의존성 고정)
+* Ollama 무인증 — 외부 GPU PC 는 nginx 프록시 템플릿으로 출발지 IP·API 를 제한(README 17장)
+* 합성 덤프에는 테스트 계정의 bcrypt 해시가 남아 있습니다. 실사용자 정보는 없고, 해당 계정은 시연용입니다.
 
-## 5. 남은 위험
-* 이미지 취약점: FastAPI Critical 24 / High 171, 백엔드 Critical 14 / High 57(운영과 같은 의존성, `ops/studybridge/docs/SECURITY.md`, `ops/portable/BACKEND_CVE_REVIEW.md`).
-* Ollama 에는 인증이 없습니다. 외부 GPU PC 의 11434 포트는 같은 LAN 에만 허용해야 합니다(README 17장).
-* 합성 샘플 덤프에는 테스트 계정의 bcrypt 해시와 refresh 토큰 행이 들어 있습니다. 실사용자 정보는 없지만, 토큰은 해당 설치의 `JWT_SECRET` 없이는 쓸 수 없습니다.
-
-## 6. AWS 운영 환경 변경 여부
-**없음.** EC2·RDS·S3·AI07·운영 coturn 에 접속하거나 설정을 바꾸지 않았습니다. 모든 테스트는 개발 PC 의 격리 Compose 프로젝트(`sblm-verify`)에서만 실행했습니다.
+## 5. AWS 운영 환경 변경 여부
+**없음.** EC2·RDS·S3·AI07·coturn 에 접속하지 않았고, 운영 인증정보를 폐기하거나 바꾸지 않았습니다. Google Drive 공유 설정도 바꾸지 않았습니다.

@@ -1,19 +1,22 @@
-# RELEASE_MANIFEST — `local-v1.0.0` (계획, push 승인 대기)
+# RELEASE_MANIFEST — `local-v1.0.0`
 
-* 태그: `local-v1.0.0`(2026-12-02 기준 원격에 같은 이름의 태그·Release 없음)
-* 기준 커밋: push 후 검증을 마친 `local-main` HEAD. 생성 뒤 이 문서와 FINAL_REPORT 에 SHA 를 기록합니다.
-* 상태: **미생성.** push 보안 게이트가 사용자 승인을 기다리고 있습니다(SECURITY_AUDIT §3).
+* 제목: **StudyBridge Local v1.0.0 — Portable & Standalone Edition**
+* 태그: `local-v1.0.0`(생성 전 원격에 같은 태그·Release 없음 확인). 기준 커밋은 push·검증된 local-main HEAD 이며, 실제 SHA 는 FINAL_REPORT 에 기록합니다.
+* 모든 Asset 은 gitleaks 0건, 알려진 유출값 대조 0건입니다(SECURITY_AUDIT S3·S7).
 
-## 포함 예정 Asset
-| 파일 | 출처 | 크기 | SHA-256 | 공개 가능 근거 |
-|---|---|---|---|---|
-| `db-postgres.dump` | 인수인계 패키지 `database/sample/` | 192KB | `3bbe103869799a2c677643a98e6fb1f5c8ef17afcad2ba3d0f36ff9bedefc9df` | 합성 계정(@portable.test) 14명 + 시스템 관리자 1명만 있음. 복원 검증 V14 PASS |
-| `SHA256SUMS` | 생성 | <1KB | — | 위 파일들의 체크섬 |
+## Asset
+| 파일 | 크기 | SHA-256 | 내용 |
+|---|---|---|---|
+| `studybridge-sample-synthetic.dump` | 190,765 B | `0ef6b9146f8dff1e90a59e5f9ee39634e704c155ee0b2807dc42e3b9147b41fa` | 합성 시연 DB(`pg_dump -Fc`). 테스트 계정 14개(@portable.test)와 자료·플래너·게시글·그룹·채팅 등. **refresh/초대 토큰과 관리자 행은 제거**함 |
+| `portable.env.example` | — | `4a588b525f22fcf1038da0567e3d4675fe5b76a3b9f67374b575226fd312ec71` | `ops/portable/.env.example` 사본(비밀은 빈 값/`change-me`) |
+| `studybridge-ai-lan.conf.example` | — | `6ee442dc6a12bf5a6a9b2e848bb3ddd3e9ea808cc9cef70521c25eb1e3655ff9` | 외부 GPU PC 용 nginx 프록시 템플릿 |
+| `SHA256SUMS` | — | — | 위 3개 파일 체크섬(`sha256sum -c SHA256SUMS`) |
 
-## 포함하지 않는 것과 이유
-| 항목 | 이유 |
-|---|---|
-| Local APK | Portable APK 는 서버 주소와 사설 CA 가 빌드 때 고정되어 다른 서버에서 동작하지 않습니다(README 19장, `build-info.json` 실측). 기존 참고 APK(`e17b4b44`)에는 운영 TURN 자격증명이 들어 있습니다. → 각자 `android/build-apk.sh` 로 빌드합니다 |
-| Docker 이미지 tar | ollama tar 2개가 Release 파일 한도(2 GiB)를 넘고(3.74/3.14 GiB), frontend tar 에 TURN 자격증명이 있습니다. 소스 빌드로 대체합니다(V04~V06 PASS) |
-| 운영 DB 덤프 | 실사용자 개인정보가 들어 있습니다 |
-| 모델 가중치 | 12.6GB. Ollama 공식 레지스트리에서 받습니다 |
+## 의도적으로 넣지 않은 것
+| 항목 | 이유 | 대안 |
+|---|---|---|
+| Local APK | ① Portable APK 는 서버 주소·사설 CA 가 빌드 때 고정되어 다른 서버에서 동작하지 않습니다(실측). ② 기존 참고 APK(`e17b4b44`)에는 운영 TURN 자격증명이 있습니다(S5/S7). ③ local-main 으로 빌드한 검증용 APK 는 검증 PC 의 `127.0.0.1` 과 CA 전용입니다 | README 19·20장 — 각자 서버에서 `ops/portable/android/build-apk.sh` 로 빌드(검증 V24 PASS) |
+| Docker 이미지 tar | ollama tar 가 2 GiB 한도 초과(3.74 / 3.14 GiB), frontend tar 에 TURN 자격증명 포함 | 소스 빌드(`install -Build`, V04~V06 PASS). 오프라인 tar 는 학교 내부 패키지 |
+| 원본 샘플 덤프(`db-postgres.dump`) | 서명된 refresh 토큰 11행(gitleaks jwt 10건) | 정제본으로 대체 |
+| 운영 DB 덤프 | 실사용자 개인정보 | 학교 내부 승인 절차 |
+| 설치·사용 매뉴얼 PDF | 68MB·27MB 이고, 화면 캡처 안의 민감정보를 검수하지 않았습니다 | 저장소 README·`ops/portable/*_MANUAL_NOTES.md` |

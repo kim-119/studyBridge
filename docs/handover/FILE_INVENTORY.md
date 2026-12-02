@@ -26,7 +26,8 @@
 ## 2. 데이터·바이너리
 | 항목 | 실제 위치 | 크기 | 분류 | 비고 |
 |---|---|---|---|---|
-| 합성 샘플 DB 덤프 | `C:\Users\YJU\StudyBridge-Handover-20261201\database\sample\db-postgres.dump` | 192KB | **RELEASE** | SHA-256 `3bbe1038…fc9df`(패키지 체크섬과 일치), 사용자 15명 모두 합성 |
+| 합성 샘플 DB 덤프(원본) | `C:\Users\YJU\StudyBridge-Handover-20261201\database\sample\db-postgres.dump` | 192KB | INTERNAL | SHA-256 `3bbe1038…fc9df`. 서명된 refresh 토큰 11행 포함(gitleaks jwt 10) → 업로드 금지 |
+| 합성 샘플 DB 덤프(정제본) | Release `studybridge-sample-synthetic.dump` | 186KB | **RELEASE** | 토큰·초대·관리자 행 제거, gitleaks 0, SHA-256 `0ef6b914…41fa` |
 | 합성 샘플 파일(MinIO) | `…\storage-backup\sample\` | 260KB | INTERNAL | 필요하면 다음 Release 에 추가 |
 | 참고 APK(portable, e17b4b44) | `…\android\StudyBridge-portable-e17b4b44.apk` | 19MB | **INTERNAL** | `10.30.4.163` 서버·CA 전용 + **운영 TURN 자격증명 포함** → 공개 금지 |
 | 기존 운영 APK | `C:\Users\YJU\Desktop\2조 앱모듈 최종 보고서\StudyBridge.apk` | 19MB | INTERNAL | AWS 운영 서버용, Local 용 아님 |

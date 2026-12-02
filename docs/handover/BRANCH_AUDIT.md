@@ -8,7 +8,7 @@
 | 브랜치 | 최종 SHA | 최종일 | main 에 병합 | local-main 에 포함 | main 대비 고유(비등가) 커밋 | 열린 PR | 분류 |
 |---|---|---|---|---|---|---|---|
 | `main` | 751b1cb9 | 11-26 | — | Y | 0 | (base) | **KEEP**(AWS 운영, 기본 브랜치) |
-| `local-main` | (신규) | 12-02 | N | — | — | — | **KEEP**(Local 인수인계) |
+| `local-main` | (신규, orphan) | 12-02 | 이력 공유 없음 | — | — | — | **KEEP**(Local 인수인계, ADR-0006) |
 | `LLM-clean` | 4db38372 | 11-04 | Y | Y | 0 | #116 #117 #119 의 base | **KEEP**(운영 배포 기준 커밋, 열린 PR 대상) |
 | `android-main` | 7f19a7e3 | 11-18 | N | N | 30 | — | **KEEP**(Android 운영 계열, 고유 작업 많음) |
 | `android-features` | b0da9427 | 11-02 | N | N | 30 | #120 의 base | **KEEP**(열린 PR 대상) |
@@ -35,7 +35,7 @@
 | `feature/timer-sync-legacy-archive-cleanup` | c005e291 | 10-28 | **Y** | Y | 0 | — | MERGED → DELETE 후보 |
 | `backend` | 65387bf2 | 06-06 | **Y** | Y | 0 | — | **KEEP**(`ci.yml` push 트리거 브랜치) |
 | `frontend` | 4d0902e6 | 06-08 | **Y** | Y | 0 | — | **KEEP**(`ci.yml` push 트리거 브랜치) |
-| `fastapi` | 5be065b4 | 06-01 | **Y** | Y | 0 | — | MERGED → DELETE 후보(CI 트리거 아님, 팀 초기 브랜치) |
+| `fastapi` | 5be065b4 | 06-01 | **Y** | Y | 0 | — | **KEEP**(`ci.yml` push 트리거 브랜치) |
 | `features/utopia` | b2b7040c | 05-28 | **Y** | Y | 0 | — | MERGED → DELETE 후보 |
 
 ## 2. 로컬 브랜치(`C:\studbirdgeGit`)
@@ -51,13 +51,13 @@
 ## 3. CI·배포가 참조하는 브랜치(각 브랜치의 `.github/workflows` 실측)
 | 워크플로 | push 트리거 브랜치 |
 |---|---|
-| `ci.yml` | `main`, `develop`, `LLM-clean`, `backend`, `frontend` |
+| `ci.yml` | `main`, `develop`, `LLM-clean`, `backend`, `frontend`, `fastapi`, `feature/**` |
 | `cd.yml`(운영 배포) | `LLM-clean` |
 | `android-ci.yml` | `android-features`, `android-main` |
 | `android-release.yml` | `android-main`(main 계열) / `android-features`(android 계열) |
 | `android-screenshare-e2e.yml` | `android-features` |
 * 이 브랜치들은 삭제하지 않습니다. 운영 배포 기준 커밋은 `4db38372`(`LLM-clean`)입니다.
-* **`local-main` 은 어떤 워크플로의 push 트리거에도 없습니다.** 따라서 push 해도 CI/CD·운영 배포가 실행되지 않습니다.
+* **`local-main` 은 어떤 워크플로의 push 트리거에도 없습니다.** 또 local-main 트리에서 `cd.yml`·`android-release.yml`(workflow_dispatch 로 운영 배포 가능)을 제거했으므로, local-main 에서는 운영 배포를 수동으로도 실행할 수 없습니다. 태그·release 이벤트 트리거는 모든 브랜치에 없습니다.
 
 ## 4. 태그·Release
 * 태그 4개: `backup/pre-integration-20261118/{main,LLM-clean,android-features,android-main}` — 유지합니다.

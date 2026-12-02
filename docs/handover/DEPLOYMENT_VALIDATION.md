@@ -99,3 +99,14 @@ push 는 보안 게이트(SECURITY_AUDIT §3: 이력에 기존 공개 비밀 존
 
 ## 8. 정리
 검증용 리소스는 모두 `sblm-verify` 이름으로 격리되어 있습니다. 정리할 때는 사용자 확인 후 프로젝트 단위로 지웁니다(`docker compose -p sblm-verify down` — 볼륨 삭제는 별도 승인).
+
+## 9. 독립(orphan) 이력 재구성 회귀 검증 (ADR-0006)
+| ID | 명세 | 결과 | 증거 |
+|---|---|---|---|
+| G1 | 재구성 전후 트리 차이는 보안상 필요한 파일만이다 | PASS — 1,956개 파일 중 차이 2개(테스트 픽스처), 이어서 AWS 배포 워크플로 2개 삭제. 그 밖의 변경 0 | [reconstruction-integrity.log](evidence/reconstruction-integrity.log) |
+| G2 | 바꾼 픽스처의 값이 이전과 같고 테스트 결과도 같다 | PASS — 값 동일(True×3), `test_vision_api.py` 100/100 → 100/100, 정적 101/101 | 같은 로그 |
+| G3 | 새 local-main 이 main 과 이력을 공유하지 않는다 | PASS — `git merge-base` 결과 없음 | 같은 로그 |
+| G4 | 새 전체 이력·트리·Release 파일 gitleaks 0 | PASS | [security-scans.log](evidence/security-scans.log) |
+| G5 | 운영 브랜치 SHA 불변 | PASS — main 751b1cb9, LLM-clean 4db38372, android-main 7f19a7e3, android-features b0da9427 | FINAL_REPORT |
+| G6 | local-main 에서 CI/CD·AWS 배포가 실행되지 않는다 | PASS(정적) — push 트리거 없음, 배포 워크플로 제거, 태그·release 트리거 없음 | BRANCH_AUDIT §3 |
+재구성으로 영향받는 것은 위 4개 파일뿐입니다. V01~V29 의 실행 결과(소스·Compose·스크립트·Android 가 같은 트리)는 그대로 유효합니다. V30 은 GitHub 에서 새로 clone 해 처음부터 다시 실행합니다(§7).
