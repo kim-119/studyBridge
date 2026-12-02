@@ -75,3 +75,6 @@ studybridge-ft/
 *.safetensors
 *.bin
 *.pt
+# 개인키·인증서 묶음(커밋 금지)
+*.key
+*.p12

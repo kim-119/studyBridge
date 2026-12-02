@@ -28,7 +28,7 @@ curl http://localhost:8000/api/ai/health
 ```bash
 curl -s -X POST http://localhost:8000/api/ai/multi-chat \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer studybridge-internal-secret" \
+  -H "Authorization: Bearer <AI_SERVER_API_KEY>" \
   -d '{
     "message": "미분이 뭐야?",
     "mode": "default",
@@ -42,7 +42,7 @@ curl -s -X POST http://localhost:8000/api/ai/multi-chat \
 ```bash
 curl -s -X POST http://localhost:8000/api/ai/multi-chat \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer studybridge-internal-secret" \
+  -H "Authorization: Bearer <AI_SERVER_API_KEY>" \
   -d '{
     "message": "인지부조화 이론을 박사 수준으로 설명해줘",
     "mode": "default",
@@ -64,7 +64,7 @@ for level in "입문" "학사" "석사" "박사" "전문가"; do
   echo "=== $level ==="
   curl -s -X POST http://localhost:8000/api/ai/multi-chat \
     -H "Content-Type: application/json" \
-    -H "Authorization: Bearer studybridge-internal-secret" \
+    -H "Authorization: Bearer <AI_SERVER_API_KEY>" \
     -d "{\"message\":\"미분이 뭐야?\",\"mode\":\"default\",\"knowledgeLevel\":\"$level\",\"agents\":[{\"name\":\"봇\",\"knowledgeLevel\":\"$level\"}]}" \
     | python -c "import sys,json; d=json.load(sys.stdin); print(d['answers'][0]['answer'][:200])"
   echo ""
@@ -79,7 +79,7 @@ done
 ```bash
 curl -s -X POST http://localhost:8000/api/ai/multi-chat \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer studybridge-internal-secret" \
+  -H "Authorization: Bearer <AI_SERVER_API_KEY>" \
   -d '{
     "message": "원격 수업이 대면 수업보다 효과적인가?",
     "mode": "debate",
@@ -100,7 +100,7 @@ curl -s -X POST http://localhost:8000/api/ai/multi-chat \
 ```bash
 curl -s -X POST http://localhost:8000/api/ai/multi-chat \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer studybridge-internal-secret" \
+  -H "Authorization: Bearer <AI_SERVER_API_KEY>" \
   -d '{
     "message": "재귀함수가 뭔지 모르겠어요",
     "mode": "socratic",
@@ -117,7 +117,7 @@ curl -s -X POST http://localhost:8000/api/ai/multi-chat \
 ```bash
 curl -s -X POST http://localhost:8000/api/ai/multi-chat \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer studybridge-internal-secret" \
+  -H "Authorization: Bearer <AI_SERVER_API_KEY>" \
   -d '{
     "message": "TCP와 UDP의 차이가 뭐야?",
     "mode": "tikitaka",
@@ -141,7 +141,7 @@ OPENALEX_ENABLED=true 설정 후:
 # 박사 수준 - OpenAlex 사용 확인
 curl -s -X POST http://localhost:8000/api/ai/multi-chat \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer studybridge-internal-secret" \
+  -H "Authorization: Bearer <AI_SERVER_API_KEY>" \
   -d '{
     "message": "작업 기억(working memory)의 신경과학적 기제를 설명해줘",
     "mode": "default",
@@ -153,7 +153,7 @@ curl -s -X POST http://localhost:8000/api/ai/multi-chat \
 # 학사 수준 - OpenAlex 미사용 확인
 curl -s -X POST http://localhost:8000/api/ai/multi-chat \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer studybridge-internal-secret" \
+  -H "Authorization: Bearer <AI_SERVER_API_KEY>" \
   -d '{
     "message": "작업 기억이 뭐야?",
     "mode": "default",
@@ -192,13 +192,13 @@ print("정제:", cleaned)
 # PDF 인제스트 (S3 키 필요)
 curl -s -X POST http://localhost:8000/api/rag/ingest \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer studybridge-internal-secret" \
+  -H "Authorization: Bearer <AI_SERVER_API_KEY>" \
   -d '{"materialId": 1, "s3Key": "test/sample.pdf", "title": "테스트 자료"}'
 
 # RAG 쿼리
 curl -s -X POST http://localhost:8000/api/rag/query \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer studybridge-internal-secret" \
+  -H "Authorization: Bearer <AI_SERVER_API_KEY>" \
   -d '{"question": "핵심 개념이 무엇인가요?", "materialId": 1, "topK": 3}'
 ```
 
@@ -209,7 +209,7 @@ curl -s -X POST http://localhost:8000/api/rag/query \
 ```bash
 curl -s -X POST http://localhost:8000/api/ai/quiz/generate \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer studybridge-internal-secret" \
+  -H "Authorization: Bearer <AI_SERVER_API_KEY>" \
   -d '{
     "materialId": 1,
     "s3Key": "test/sample.pdf",
@@ -227,7 +227,7 @@ curl -s -X POST http://localhost:8000/api/ai/quiz/generate \
 ```bash
 curl -s -X POST http://localhost:8000/api/ai/predict/study-time \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer studybridge-internal-secret" \
+  -H "Authorization: Bearer <AI_SERVER_API_KEY>" \
   -d '{
     "userId": 1,
     "materialId": 1,
@@ -244,7 +244,7 @@ curl -s -X POST http://localhost:8000/api/ai/predict/study-time \
 
 ```bash
 curl http://localhost:8000/api/ai/training/status \
-  -H "Authorization: Bearer studybridge-internal-secret"
+  -H "Authorization: Bearer <AI_SERVER_API_KEY>"
 ```
 
 ---

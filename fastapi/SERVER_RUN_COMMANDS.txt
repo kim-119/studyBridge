@@ -77,7 +77,7 @@ curl -X POST http://localhost:8000/api/ai/multi-chat \
 ────────────────────────────────────────────
 curl -X POST http://localhost:8000/api/materials/12/ai/roadmap \
   -H "Content-Type: application/json" \
-  -H "X-AI-Server-Key: studybridge-internal-secret" \
+  -H "X-AI-Server-Key: <AI_SERVER_API_KEY>" \
   -d '{
     "materialId": 12,
     "s3Key": "test/missing.pdf",
