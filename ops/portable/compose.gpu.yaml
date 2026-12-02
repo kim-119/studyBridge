@@ -1,0 +1,36 @@
+# NVIDIA GPU 오버레이 — 추론 GPU 는 Ollama 두 서비스. FastAPI 는 GPU 가드 텔레메트리(nvidia-smi)용 utility 권한만(CUDA 미사용, CPU 임베딩).
+# 전제: Linux = NVIDIA 드라이버 + NVIDIA Container Toolkit / Windows = Docker Desktop(WSL2 백엔드) + 최신 NVIDIA 드라이버.
+# 운영 ai07 은 RTX 5070 Ti(16GB) 한 장을 두 Ollama 프로세스가 조율 없이 공유한다(qwen3:14b ≈9.3GB + qwen3-vl:4b ≈3.3GB).
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+  ollama-vision:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # ai07 운영과 같이 FastAPI 가 nvidia-smi 로 여유 VRAM 을 보고 텍스트/비전 적재를 조율(app/ai_gateway/gpu_guard.py).
+  fastapi-primary: &fastapi-gpu-telemetry
+    environment:
+      AI_GW_GPU_GUARD: "true"
+      NVIDIA_DRIVER_CAPABILITIES: utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+  fastapi-secondary:
+    <<: *fastapi-gpu-telemetry
+    profiles: ["secondary"]

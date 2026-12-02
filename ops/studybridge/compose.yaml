@@ -1,0 +1,358 @@
+# StudyBridge 통합 배포 — Docker Compose 프로젝트 하나(studybridge)로 전체 스택을 실행한다.
+#
+#   핵심 서비스  fastapi · spring · database · frontend · app
+#   지원 서비스  redis(세션·캐시) · minio(+minio-init, S3 대체 파일 저장소) · tls-proxy(HTTPS 단일 진입점)
+#   선택(media)  openvidu · coturn — 그룹스터디 화상. Linux + 공인 IP 서버 전용(Docker Desktop 에서는 coturn host network 불가)
+#
+# 서비스마다 독립 컨테이너. 서비스 간 연결은 Docker 내부 네트워크의 서비스 이름(DNS)만 쓴다(IP 고정 없음).
+#   sb-internal(internal: 외부로 나가는 경로 없음)  database · redis · minio · spring · fastapi · minio-init
+#   sb-edge                                          tls-proxy · frontend · app · spring · minio(presigned 경로) · openvidu
+#   sb-ai                                            fastapi 만 — 외부 AI 서버(Ollama 호환)·OpenAI 등으로 나가는 경로
+# 호스트에 공개되는 포트는 셋뿐: tls-proxy(HTTPS), frontend(HTTP, 기본 127.0.0.1), app(APK 다운로드 HTTP, 기본 127.0.0.1).
+#
+# AI 모델 가중치·Ollama 는 포함하지 않는다. FastAPI 는 .env 의 AI_TEXT_BASE_URL / AI_VISION_BASE_URL 로 외부 AI 서버에 연결한다.
+# 비밀값은 .env(install 이 새로 생성)에서만 온다. 이 파일에는 비밀이 없다.
+name: studybridge
+
+x-restart: &restart
+  restart: unless-stopped
+
+# 앱 이미지 = 단일 Private 저장소 kimdohyen/studybridge 의 서비스·버전 태그(fastapi-4db38372, spring-11a5adff, database-r20261202,
+#   frontend-4db38372, app-r20261202). redis·minio·nginx(tls-proxy) 는 공식 이미지 그대로(재패키징 없음).
+# 이미지는 install 이 미리 준비한다(오프라인: images/*.tar 적재 / 온라인: digest 로 pull) → 기동 시 레지스트리를 조회하지 않는다.
+#   이미지 ID 는 images/images.lock.tsv 와 대조(verify). sb.local/* 는 레지스트리에 없는 로컬 전용 이름(실수로 pull 해도 실패 → 공급망 혼입 방지).
+x-local-image: &local-image
+  pull_policy: never
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
+
+services:
+  # ── 데이터베이스: PostgreSQL 16 + pgvector 0.8.2 + 초기화 SQL 을 담은 배포용 이미지(데이터·비밀번호 없음) ───────
+  database:
+    image: ${SB_IMG_DATABASE:-kimdohyen/studybridge:database-r20261202}
+    <<: [*local-image, *restart, *logging]
+    environment:
+      TZ: Asia/Seoul
+      POSTGRES_DB: ${DB_NAME:-studybridge}
+      POSTGRES_USER: ${DB_ADMIN_USER:-sb_admin}
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?DB_ADMIN_PASSWORD 필요(install 이 생성)}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
+      # 00-roles.sh 가 앱 전용 역할(studybridge_app) 비밀번호로 쓴다
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?DB_APP_PASSWORD 필요}
+    volumes:
+      - database_data:/var/lib/postgresql/data
+    # 초기화 SQL(00 역할 DCL → 01 확장 → 02 스키마 DDL → 03 DML → 04 권한 DCL)과 코드 호환 패치는 이미지 안에 있다
+    # (/docker-entrypoint-initdb.d, /sb-patches — docker/database.Dockerfile). 새 볼륨 최초 기동 때 1회 실행.
+    networks: [sb-internal]
+    healthcheck:
+      # TCP 로 확인(초기화 중 임시 서버는 소켓만 열기 때문에 초기화가 끝나야 healthy)
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  redis:
+    image: ${SB_IMG_REDIS:-redis:7.4.9-alpine}
+    <<: [*local-image, *restart, *logging]
+    environment:
+      TZ: Asia/Seoul
+    # 운영과 동일: RDB 스냅샷, AOF 꺼짐
+    command: ["redis-server", "--save", "3600", "1", "300", "100", "60", "10000", "--appendonly", "no"]
+    volumes:
+      - cache_data:/data
+    networks: [sb-internal]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # ── 파일 저장소: AWS S3 대체(MinIO, S3 API 호환). 콘솔 끔, 호스트 포트 없음 ─────────────────────────────
+  minio:
+    image: ${SB_IMG_MINIO:-sb.local/minio:RELEASE.2026-11-23T00-10-37Z}
+    <<: [*local-image, *restart, *logging]
+    command: ["server", "/data"]
+    environment:
+      TZ: Asia/Seoul
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER 필요}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD 필요}
+      MINIO_SITE_REGION: ${AWS_REGION:-ap-northeast-2}
+      MINIO_BROWSER: "off"
+      MINIO_API_CORS_ALLOW_ORIGIN: https://localhost,https://${SB_PUBLIC_HOST:?SB_PUBLIC_HOST 필요}:${SB_HTTPS_PORT:-8443},http://127.0.0.1:${SB_HTTP_PORT:-8088}
+    volumes:
+      - storage_data:/data
+    networks: [sb-internal, sb-edge]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # 1회성 초기화(멱등): 버킷·비공개 정책·앱 전용 사용자 + Android 릴리스 메타데이터(app/release → android/latest/) 게시
+  minio-init:
+    image: ${SB_IMG_MINIO_CLIENT:-sb.local/minio-client:RELEASE.2025-08-13T08-35-41Z}
+    <<: [*local-image, *logging]
+    entrypoint: ["/usr/bin/bash", "/sb/minio-init.sh"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      SB_S3_BUCKET: ${AWS_S3_BUCKET:-studybridge-materials}
+      SB_S3_APP_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY 필요}
+      SB_S3_APP_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY 필요}
+      SB_S3_BUCKET_QUOTA: ${SB_S3_BUCKET_QUOTA:-}
+    volumes:
+      - ./scripts/minio-init.sh:/sb/minio-init.sh:ro
+      - ./app/release:/sb/release:ro
+    networks: [sb-internal]
+    depends_on:
+      minio: { condition: service_healthy }
+    restart: "no"
+
+  # ── FastAPI(AI 서버 애플리케이션): Docker Hub 이미지 재사용(재빌드 없음), 모델 가중치 없음 ──────────────
+  fastapi:
+    image: ${SB_IMG_FASTAPI:-kimdohyen/studybridge:fastapi-4db38372}
+    <<: [*local-image, *restart, *logging]
+    env_file:
+      # 운영(ai07) 튜닝 값(타임아웃·에이전트 파라미터). 비밀·연결 주소는 없다 — 아래 environment 가 우선한다.
+      - path: ./config/fastapi.env
+        required: false
+    environment:
+      TZ: Asia/Seoul
+      AI_SERVER_API_KEY: ${AI_SERVER_API_KEY:?AI_SERVER_API_KEY 필요}
+      # 외부 AI 서버(Ollama 호환 API). 비우면 AI 답변 기능은 동작하지 않는다(그 밖의 기능은 정상) — README §AI
+      OLLAMA_BASE_URL: ${AI_TEXT_BASE_URL:-}
+      OLLAMA_MODEL: ${AI_TEXT_MODEL:-qwen3:14b}
+      VISION_OLLAMA_BASE_URL: ${AI_VISION_BASE_URL:-}
+      VISION_MODEL: ${AI_VISION_MODEL:-qwen3-vl:4b-instruct}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      REDIS_URL: redis://redis:6379/0
+      AI_DATABASE_URL: postgresql://studybridge_app:${DB_APP_PASSWORD}@database:5432/${DB_NAME:-studybridge}
+      VECTOR_DATABASE_URL: postgresql://studybridge_app:${DB_APP_PASSWORD}@database:5432/${DB_NAME:-studybridge}
+      # 파일 저장소(MinIO) — boto3 서비스별 엔드포인트
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY}
+      AWS_REGION: ${AWS_REGION:-ap-northeast-2}
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET:-studybridge-materials}
+      AWS_ENDPOINT_URL_S3: http://minio:9000
+      AWS_EC2_METADATA_DISABLED: "true"
+      # 임베딩 모델(intfloat/multilingual-e5-base)은 이미지에 없다. 기본값은 허브 다운로드 차단(HF_HUB_OFFLINE=1):
+      #   캐시 볼륨(fastapi_models)에 모델을 직접 복원한 경우에만 임베딩·RAG 가 동작한다.
+      EMBEDDING_MODEL_NAME: ${EMBEDDING_MODEL_NAME:-intfloat/multilingual-e5-base}
+      EMBEDDING_DEVICE: cpu
+      HF_HOME: /models/hf
+      HF_HUB_OFFLINE: ${SB_HF_HUB_OFFLINE:-1}
+      TRANSFORMERS_OFFLINE: ${SB_HF_HUB_OFFLINE:-1}
+      AGENT_EVENT_BUS_BACKEND: zmq
+      AI_GW_GPU_GUARD: "false"
+    extra_hosts:
+      # 같은 PC 에서 도는 AI 서버를 쓸 때: AI_TEXT_BASE_URL=http://host.docker.internal:11434
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - fastapi_models:/models/hf
+    networks: [sb-internal, sb-ai]
+    depends_on:
+      database: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 180s
+
+  # ── Spring Boot(REST·JWT·JPA·WebSocket): 컨테이너 DB·Redis·MinIO·FastAPI 에만 연결(RDS·EC2 불필요) ─────────
+  spring:
+    image: ${SB_IMG_SPRING:-kimdohyen/studybridge:spring-11a5adff}
+    <<: [*local-image, *restart, *logging]
+    environment:
+      TZ: Asia/Seoul
+      DB_HOST: database
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-studybridge}
+      DB_USER: studybridge_app
+      DB_PASSWORD: ${DB_APP_PASSWORD}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/${DB_NAME:-studybridge}
+      SPRING_DATASOURCE_USERNAME: studybridge_app
+      SPRING_DATASOURCE_PASSWORD: ${DB_APP_PASSWORD}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET 필요}
+      AI_SERVER_API_KEY: ${AI_SERVER_API_KEY}
+      AI_ADAPTIVE_PLANNER_PROPOSAL_SECRET: ${AI_ADAPTIVE_PLANNER_PROPOSAL_SECRET:-}
+      # FastAPI 연결(서비스 이름). secondary 는 이 배포에서 쓰지 않는다(빈 값 = 비활성)
+      FASTAPI_BASE_URL: http://fastapi:8000
+      FASTAPI_PRIMARY_BASE_URL: http://fastapi:8000
+      FASTAPI_SECONDARY_BASE_URL: ""
+      FASTAPI_EXTRACTION_URL: http://fastapi:8000/api/extract
+      FASTAPI_TIMEOUT: ${FASTAPI_TIMEOUT:-180000}
+      AI_STREAM_ATTEMPTS_PER_UPSTREAM: "2"
+      AI_UPSTREAM_CIRCUIT_COOLDOWN_SECONDS: "15"
+      AI_UPSTREAM_PROBE_INTERVAL_SECONDS: "15"
+      AI_STREAM_IDLE_TIMEOUT_SECONDS: "180"
+      AI_STREAM_TOTAL_TIMEOUT_SECONDS: "900"
+      AI_RECOMMENDATION_ENABLED: ${AI_RECOMMENDATION_ENABLED:-false}
+      AI_FEEDBACK_CONCEPT_REVIEW_ENABLED: ${AI_FEEDBACK_CONCEPT_REVIEW_ENABLED:-false}
+      # 파일 저장소(AWS S3 → MinIO). presigned URL 은 웹·앱이 접근하는 HTTPS 주소로 서명(tls-proxy 가 MinIO 로 전달)
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY}
+      AWS_REGION: ${AWS_REGION:-ap-northeast-2}
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET:-studybridge-materials}
+      AWS_S3_ENDPOINT: http://minio:9000
+      AWS_S3_PUBLIC_ENDPOINT: https://${SB_PUBLIC_HOST}:${SB_HTTPS_PORT:-8443}
+      AWS_S3_PATH_STYLE_ACCESS: "true"
+      STUDY_JOURNAL_S3_SSE_MODE: NONE
+      AWS_EC2_METADATA_DISABLED: "true"
+      # Android 앱 배포 메타데이터(/api/app/version): 원천 = MinIO android/latest/version.json(minio-init 이 app/release 에서 게시)
+      ANDROID_RELEASE_PUBLIC_BASE_URL: https://${SB_PUBLIC_HOST}:${SB_HTTPS_PORT:-8443}
+      ANDROID_RELEASE_PACKAGE_NAME: ${ANDROID_RELEASE_PACKAGE_NAME:-kr.co.studybridge.app.portable}
+      # 화상(profile media)
+      OPENVIDU_URL: http://openvidu:4443
+      OPENVIDU_SECRET: ${OPENVIDU_SECRET:-}
+      OPENVIDU_SCREEN_SHARE_ENFORCER_ENABLED: ${OPENVIDU_SCREEN_SHARE_ENFORCER_ENABLED:-false}
+      # 메일(비밀번호 찾기). 비우면 해당 API 만 503 MAIL_NOT_CONFIGURED
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-StudyBridge}
+      SMTP_AUTH: ${SMTP_AUTH:-true}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      EXHIBIT_PROVISION_ON_STARTUP: "false"
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@studybridge.local}
+      ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-}
+      ADMIN_ROTATE_DEFAULT_PASSWORD: "false"
+    networks: [sb-internal, sb-edge]
+    depends_on:
+      database: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      minio-init: { condition: service_completed_successfully }
+      fastapi: { condition: service_started }
+    healthcheck:
+      test: ["CMD-SHELL", "code=$$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/app/version); [ \"$$code\" != 000 ] && [ \"$$code\" -lt 500 ]"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+
+  # ── Frontend: React 프로덕션 빌드 + nginx(SPA 라우팅, /api·SSE·/ws-group → spring) ──────────────────────
+  frontend:
+    image: ${SB_IMG_FRONTEND:-kimdohyen/studybridge:frontend-4db38372}
+    <<: [*local-image, *restart, *logging]
+    environment:
+      SPRING_UPSTREAM: spring:8080
+      OPENVIDU_UPSTREAM: openvidu:4443
+    ports:
+      - "${SB_HTTP_BIND:-127.0.0.1}:${SB_HTTP_PORT:-8088}:80"
+    networks: [sb-edge]
+    depends_on:
+      spring: { condition: service_started }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # ── App: Android APK 배포 서버(nginx 정적, kimdohyen/studybridge:app). Android 앱 자체는 기기/에뮬레이터에서 실행된다 ──
+  app:
+    image: ${SB_IMG_APP:-kimdohyen/studybridge:app-r20261202}
+    <<: [*local-image, *restart, *logging]
+    environment:
+      TZ: Asia/Seoul
+    volumes:
+      # APK·version.json 은 서버마다 다르므로(주소·CA) 이미지에 넣지 않고 마운트한다. nginx 설정·안내 페이지는 이미지 안(docker/app.Dockerfile)
+      - ./app/release:/srv/files/downloads/android:ro
+    ports:
+      - "${SB_APP_BIND:-127.0.0.1}:${SB_APP_PORT:-8089}:80"
+    networks: [sb-edge]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+  # ── HTTPS 단일 진입점: 웹·Android 앱·presigned 파일·APK 다운로드 ─────────────────────────────────────────
+  tls-proxy:
+    image: ${SB_IMG_NGINX:-nginx:1.27-alpine}
+    <<: [*local-image, *restart, *logging]
+    environment:
+      TZ: Asia/Seoul
+      FRONTEND_UPSTREAM: frontend:80
+      MINIO_UPSTREAM: minio:9000
+      APP_UPSTREAM: app:80
+      SB_S3_BUCKET: ${AWS_S3_BUCKET:-studybridge-materials}
+      SB_PUBLIC_HOST: ${SB_PUBLIC_HOST}
+      SB_HTTPS_PORT: ${SB_HTTPS_PORT:-8443}
+    volumes:
+      - ./config/nginx/tls-proxy.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./tls/server.crt:/etc/nginx/tls/server.crt:ro
+      - ./tls/server.key:/etc/nginx/tls/server.key:ro
+    ports:
+      - "${SB_HTTPS_BIND:-127.0.0.1}:${SB_HTTPS_PORT:-8443}:443"
+    networks: [sb-edge]
+    depends_on:
+      frontend: { condition: service_started }
+      app: { condition: service_started }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8081/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # ── 그룹스터디 화상(선택, --profile media). Linux + 공인 IP + 방화벽 UDP 개방 필요 ─────────────────────────
+  openvidu:
+    profiles: ["media"]
+    image: ${SB_IMG_OPENVIDU:-openvidu/openvidu-dev:2.30.0@sha256:585ce13ed3f6dc4cb7a663607ed3b64d309e7012bd71e778bf9565aacc1bbf1b}
+    <<: *logging
+    environment:
+      OPENVIDU_SECRET: ${OPENVIDU_SECRET:-}
+      DOMAIN_OR_PUBLIC_IP: ${OPENVIDU_DOMAIN_OR_PUBLIC_IP:-localhost}
+      OPENVIDU_PUBLICURL: ${OPENVIDU_PUBLICURL:-}
+      CERTIFICATE_TYPE: selfsigned
+      OPENVIDU_WEBHOOK: "false"
+      KMS_TURN_URL: ${TURN_USERNAME:-studybridge}:${TURN_PASSWORD:-}@${TURN_PRIVATE_IP:-127.0.0.1}:3478
+      TZ: Asia/Seoul
+    networks: [sb-edge]
+    restart: on-failure
+
+  coturn:
+    profiles: ["media"]
+    image: ${SB_IMG_COTURN:-coturn/coturn:4.6@sha256:71c3c990283385567f11794ee692e3a47b66fd9b0bb39e42afbe776e331dd888}
+    <<: [*restart, *logging]
+    network_mode: host
+    command:
+      - -n
+      - --log-file=stdout
+      - --lt-cred-mech
+      - --fingerprint
+      - --realm=${OPENVIDU_DOMAIN_OR_PUBLIC_IP:-localhost}
+      - --user=${TURN_USERNAME:-studybridge}:${TURN_PASSWORD:-}
+      - --listening-port=3478
+      - --min-port=49160
+      - --max-port=49200
+      - --external-ip=${TURN_PUBLIC_IP:-}/${TURN_PRIVATE_IP:-}
+      - --no-tls
+      - --no-dtls
+      - --no-multicast-peers
+      - --no-cli
+
+networks:
+  sb-internal:
+    internal: true
+  sb-edge: {}
+  sb-ai: {}
+
+# 볼륨 이름은 이 PC 에 이미 있는 옛 studybridge_* 볼륨(postgres_data·redis_data·ollama_data)과 겹치지 않게 정했다.
+volumes:
+  database_data:
+  cache_data:
+  storage_data:
+  fastapi_models:

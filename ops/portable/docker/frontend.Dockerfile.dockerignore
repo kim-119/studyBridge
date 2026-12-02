@@ -1,0 +1,29 @@
+# frontend.Dockerfile 전용 — 컨텍스트 = 저장소 루트, allowlist
+*
+!frontend/
+!ops/portable/docker/nginx/
+!ops/portable/preserve/ec2/frontend-dist-13dae5e4.tar.gz
+# 산출물·의존성·Capacitor 네이티브 셸(미추적 android/)·로컬 env
+frontend/node_modules
+frontend/dist
+frontend/android
+frontend/ios
+frontend/.env
+frontend/.env.*
+frontend/capacitor.config.json
+frontend/src/__tests__
+frontend/test-results
+frontend/playwright-report
+**/.git
+**/*.pem
+**/*.key
+**/*.keystore
+**/*.jks
+**/id_rsa*
+**/id_ed25519*
+**/.ssh
+**/*.log
+**/logs
+**/*.bak*
+**/*.backup*
+**/.DS_Store

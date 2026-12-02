@@ -1,0 +1,69 @@
+# fastapi.Dockerfile 전용 .dockerignore (BuildKit: <Dockerfile>.dockerignore 가 컨텍스트 루트 .dockerignore 보다 우선)
+# 컨텍스트 = 저장소 루트. 기본 전부 제외 → 필요한 런타임 파일만 허용(allowlist) → 허용 범위 안에서 다시 제외.
+*
+
+!fastapi/app/
+!fastapi/hotfix_main.py
+!fastapi/main.py
+!fastapi/multi_chat_stream_compat.py
+!fastapi/extract_compat.py
+!fastapi/quiz_text_compat.py
+!fastapi/agent_quality_policy.py
+!fastapi/agent_feedback_policy.py
+!fastapi/training_status.json
+!fastapi/auto_retrain_config.json
+!ops/portable/fastapi/requirements.lock
+
+# ── 허용 범위 안에서도 절대 실리면 안 되는 것(마지막 규칙 우선) ──
+# 비밀/인증정보
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+**/id_rsa*
+**/id_ed25519*
+**/id_ecdsa*
+**/.ssh
+**/known_hosts
+**/authorized_keys*
+**/credentials
+**/credentials.json
+# VCS / 가상환경 / 캐시
+**/.git
+**/.venv
+**/venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+# 백업·임시 파일(ai07/EC2 에 *.bak_* 다수 존재)
+**/*.bak
+**/*.bak*
+**/*.backup*
+**/*.orig
+**/*.swp
+# 로그·감사 산출물·사용자 데이터
+**/logs
+**/*.log
+**/audit_reports
+**/uploads
+**/exports
+# 모델 가중치(볼륨으로 분리)
+**/models
+**/*.gguf
+**/*.safetensors
+**/*.bin
+**/*.pt
+**/*.pth
+**/*.onnx
+**/*.ckpt
+# 패키지 내부 테스트·문서(런타임 아님, 더미 키 문자열 포함)
+fastapi/app/**/tests
+fastapi/app/**/docs
+# 학습 산출물(런타임 아님)
+fastapi/app/training/studybridge_ft/data
+fastapi/app/training/studybridge_ft/outputs
+fastapi/app/training/studybridge_ft/checkpoints

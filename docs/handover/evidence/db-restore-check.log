@@ -1,0 +1,4 @@
+RESTORE_OK
+tables | 46
+users | 15 | portable.test,portable.test,portable.test,portable.test,portable.test,portable.test,portable.test,portable.test,portable.test,portable.test,studybridge.com,portable.test,portable.test,portable.test,portable.test
+blogs=9 document_chunk=7 folders=5 group_chat_messages=9 group_studies=9 group_study_join_applications=5 group_study_members=14 learning_loop_events=4 material_study_note_analysis=14 material_summaries=4 materials=19 planners=9 refresh_tokens=11 timers=5 users=15 

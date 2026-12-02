@@ -1,0 +1,45 @@
+ Container sblm-verify-ollama-1 Waiting 
+ Container sblm-verify-redis-1 Waiting 
+ Container sblm-verify-minio-init-1 Waiting 
+ Container sblm-verify-spring-1 Waiting 
+ Container sblm-verify-ollama-vision-1 Waiting 
+ Container sblm-verify-fastapi-primary-1 Waiting 
+ Container sblm-verify-ollama-vision-1 Healthy 
+ Container sblm-verify-minio-init-1 Exited 
+ Container sblm-verify-postgres-1 Healthy 
+ Container sblm-verify-redis-1 Healthy 
+ Container sblm-verify-ollama-1 Healthy 
+ Container sblm-verify-minio-1 Healthy 
+ Container sblm-verify-frontend-1 Healthy 
+ Container sblm-verify-tls-proxy-1 Healthy 
+ Container sblm-verify-fastapi-primary-1 Healthy 
+ Container sblm-verify-spring-1 Healthy 
+[17:19:04] 컨테이너 상태
+SERVICE           STATE     <no value>   STATUS
+fastapi-primary   running   healthy      Up 10 seconds (healthy)
+frontend          running   healthy      Up 11 seconds (healthy)
+minio             running   healthy      Up 21 seconds (healthy)
+minio-init        exited                 Exited (0) 14 seconds ago
+ollama            running   healthy      Up 21 seconds (healthy)
+ollama-vision     running   healthy      Up 21 seconds (healthy)
+postgres          running   healthy      Up 21 seconds (healthy)
+redis             running   healthy      Up 21 seconds (healthy)
+spring            running   healthy      Up 11 seconds (healthy)
+tls-proxy         running   healthy      Up 10 seconds (healthy)
+[17:19:05] OK   minio-init 완료
+[17:19:06] OK   Spring → fastapi-primary /health
+[17:19:06] OK   Spring → MinIO(live)
+[17:19:07] OK   PostgreSQL 연결
+[17:19:08] OK   Redis PING
+[17:19:08] WARN ollama 모델 없음: qwen3:14b — 학습메이트 AI 답변 불가. 복원: scripts/restore.sh models <백업> | --pull (MODEL_RESTORE.md)
+[17:19:09] WARN ollama-vision 모델 없음: qwen3-vl:4b-instruct — 학습메이트 AI 답변 불가. 복원: scripts/restore.sh models <백업> | --pull (MODEL_RESTORE.md)
+[17:19:09] OK   웹 → /api (404)
+[17:19:10] OK   HTTPS 공개 주소 https://127.0.0.1:18443 (TLS 검증, 404)
+[17:19:10] 헬스체크 통과
+[17:19:10] 웹(이 PC): http://127.0.0.1:18088/
+[17:19:10] 웹·Android 공용 HTTPS: https://127.0.0.1:18443/  (Android APK: android/build-apk.sh --profile portable)
+ollama         qwen3:14b                want=bdbd181c33f2 MISSING
+ollama-vision  qwen3-vl:4b-instruct     want=84f7ed8042fa MISSING
+[17:19:12] WARN 모델 미설치/미검증 — MODEL_RESTORE.md(오프라인: restore.sh models <백업>, 온라인: --pull-models)
+[17:19:12] 다음(기존 데이터가 있으면): scripts/restore.sh db <덤프> → scripts/restore.sh storage <백업> 또는 scripts/minio/migrate-from-s3.sh → scripts/minio/check-db-keys.sh
+INSTALL_RC=0 elapsed=53s

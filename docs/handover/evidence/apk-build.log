@@ -1,0 +1,5 @@
+BUILD SUCCESSFUL in 37s
+[17:23:33] APK: /c/sblm-verify/ops/portable/dist/android/StudyBridge-portable-890f3e31.apk
+[17:23:33] SHA-256: 31411e4a70d118006ba8d20f647ffb4ee5820bd61ce0f829e06d2bf7741fb0bc
+[17:23:33] 설치: adb install -r "/c/sblm-verify/ops/portable/dist/android/StudyBridge-portable-890f3e31.apk"  (applicationId kr.co.studybridge.app.portable)
+RC=0 elapsed=75s

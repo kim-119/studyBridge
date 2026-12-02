@@ -1,0 +1,6 @@
+# DB 이미지에는 초기화 SQL·패치만 — 샘플 데이터는 넣지 않는다
+*
+!init/
+!init/**
+!patches/
+!patches/**

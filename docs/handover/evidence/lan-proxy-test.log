@@ -1,0 +1,11 @@
+## nginx -t
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+## from allowed client (fastapi 172.24.0.9)
+allowed /api/version :21434 -> 200
+allowed /api/tags :21434 -> 200
+blocked-path /api/pull -> 403
+root / -> 403
+vision :21435 /api/version -> 200
+## from non-allowed client (redis container, wget)
+  HTTP/1.1 403 Forbidden

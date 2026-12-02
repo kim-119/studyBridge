@@ -1,0 +1,12 @@
+# (선택) 호스트 PC 에 직접 설치한 Ollama 를 AI 서버로 쓸 때만 붙이는 오버레이 — .env SB_HOST_AI=1
+#   OLLAMA_BASE_URL=http://host.docker.internal:11434 (+ VISION_OLLAMA_BASE_URL) 와 함께 사용한다.
+#   Windows/macOS Docker Desktop 은 host.docker.internal 이 기본 제공되고, Linux 는 아래 host-gateway 매핑이 필요하다.
+#   외부 GPU PC / LAN AI 서버(http://192.168.x.x:11434)는 이 오버레이 없이 OLLAMA_BASE_URL 만 바꾸면 된다.
+# standalone 기본 구성은 호스트 루프백에 의존하지 않는다(tests/static/test_compose_contract.py) — 그래서 별도 파일로 분리했다.
+services:
+  fastapi-primary:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+  fastapi-secondary:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

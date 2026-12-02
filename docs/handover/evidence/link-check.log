@@ -1,0 +1,1 @@
+README.md + docs/handover/*.md + docs/adr/*.md + docs/android/**/*.md: relative links (incl. same-file anchors) checked=103 broken=0 (2026-12-02)

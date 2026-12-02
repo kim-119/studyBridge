@@ -1,0 +1,4 @@
+*
+!config/nginx/app.conf
+!app/www/
+!app/www/**

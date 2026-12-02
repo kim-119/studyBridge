@@ -1,0 +1,69 @@
+# StudyBridge Portable HTTPS 진입점(tls-proxy) — 웹·Android·presigned URL 이 같은 주소 https://${SB_PUBLIC_HOST}:${SB_HTTPS_PORT} 를 쓴다.
+#   /${SB_S3_BUCKET}/...  → MinIO(S3 API). Host 헤더를 클라이언트가 보낸 그대로 넘긴다(SigV4 는 Host 를 서명 → 바꾸면 403).
+#   그 밖의 모든 경로      → frontend nginx(:80) — SPA, /api(REST·SSE), /ws-group(WebSocket) 계약은 frontend 템플릿이 그대로 처리한다.
+# 인증서: ops/portable/tls/server.{crt,key} (scripts/tls-init.* 가 생성하는 사설 CA 서명 인증서, 또는 공인 인증서로 교체 가능)
+# 업스트림은 변수 + Docker 내장 DNS 로 지연 해석 → MinIO 를 쓰지 않는 구성에서도 nginx 는 기동한다(해당 경로만 502).
+
+resolver 127.0.0.11 valid=10s ipv6=off;
+
+map $http_upgrade $sb_connection {
+    default upgrade;
+    ''      '';
+}
+
+server {
+    listen 443 ssl;
+    server_name _;
+
+    ssl_certificate     /etc/nginx/tls/server.crt;
+    ssl_certificate_key /etc/nginx/tls/server.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:sb_tls:10m;
+    ssl_session_timeout 1d;
+
+    client_max_body_size 100M;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    set $sb_frontend "${FRONTEND_UPSTREAM}";
+    set $sb_minio "${MINIO_UPSTREAM}";
+
+    # S3 호환 스토리지(presigned URL, path-style). 서명 검증을 위해 Host·경로·쿼리를 바꾸지 않는다.
+    location ^~ /${SB_S3_BUCKET}/ {
+        proxy_pass http://$sb_minio;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header Connection "";
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_buffering off;
+        proxy_request_buffering off;
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+    }
+
+    # 앱 전체(frontend nginx 가 /api·/ws-group·SPA 를 나눈다). SSE·WebSocket 이 끊기지 않게 버퍼링 off + 긴 타임아웃.
+    location / {
+        proxy_pass http://$sb_frontend;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $sb_connection;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_request_buffering off;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        send_timeout 3600s;
+        proxy_connect_timeout 60s;
+    }
+}
+
+# 컨테이너 헬스체크 전용(호스트에 공개하지 않음)
+server {
+    listen 127.0.0.1:8081;
+    location = /healthz { access_log off; return 200 "ok\n"; }
+}

@@ -1,0 +1,11 @@
+.env
+.env.bak.*
+config/fastapi.env
+state/
+backups/
+preserve/
+**/__pycache__/
+/tls/
+/dist/
+/images/
+/images-v1-*/

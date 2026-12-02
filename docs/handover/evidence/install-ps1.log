@@ -1,0 +1,40 @@
+ Container sblm-verify-tls-proxy-1 Waiting 
+ Container sblm-verify-minio-1 Waiting 
+ Container sblm-verify-spring-1 Waiting 
+ Container sblm-verify-ollama-vision-1 Waiting 
+ Container sblm-verify-ollama-vision-1 Healthy 
+ Container sblm-verify-ollama-1 Healthy 
+ Container sblm-verify-redis-1 Healthy 
+ Container sblm-verify-minio-1 Healthy 
+ Container sblm-verify-minio-init-1 Exited 
+ Container sblm-verify-tls-proxy-1 Healthy 
+ Container sblm-verify-postgres-1 Healthy 
+ Container sblm-verify-fastapi-primary-1 Healthy 
+ Container sblm-verify-frontend-1 Healthy 
+ Container sblm-verify-spring-1 Healthy 
+[17:28:30] 컨테이너 상태
+SERVICE           STATE     <no value>   STATUS
+fastapi-primary   running   healthy      Up 18 seconds (healthy)
+frontend          running   healthy      Up 16 seconds (healthy)
+minio             running   healthy      Up 8 minutes (healthy)
+minio-init        exited                 Exited (0) 16 seconds ago
+ollama            running   healthy      Up 8 minutes (healthy)
+ollama-vision     running   healthy      Up 8 minutes (healthy)
+postgres          running   healthy      Up 8 minutes (healthy)
+redis             running   healthy      Up 8 minutes (healthy)
+spring            running   healthy      Up 16 seconds (healthy)
+tls-proxy         running   healthy      Up 8 minutes (healthy)
+[17:28:31] OK   minio-init 완료
+[17:28:32] OK   Spring → fastapi-primary /health
+[17:28:32] OK   Spring → MinIO(live)
+[17:28:33] OK   PostgreSQL 연결
+[17:28:34] OK   Redis PING
+[17:28:35] WARN ollama 모델 없음: qwen3:14b — 학습메이트 AI 답변 불가. 복원: scripts/restore.sh models <백업> | --pull (MODEL_RESTORE.md)
+[17:28:35] WARN ollama-vision 모델 없음: qwen3-vl:4b-instruct — 학습메이트 AI 답변 불가. 복원: scripts/restore.sh models <백업> | --pull (MODEL_RESTORE.md)
+[17:28:35] OK   웹 → /api (404)
+[17:28:36] OK   HTTPS 공개 주소 https://127.0.0.1:18443 (TLS 검증, 404)
+[17:28:36] 헬스체크 통과
+[17:28:36] 웹(이 PC): http://127.0.0.1:18088/
+[17:28:36] 웹·Android 공용 HTTPS: https://127.0.0.1:18443/  (Android APK: android/build-apk.sh --profile portable)
+[17:28:36] 다음(기존 데이터가 있으면): restore.ps1 db <덤프> → restore.ps1 storage <백업> 또는 minio\migrate-from-s3.sh → minio\check-db-keys.sh
+INSTALL_PS1_RC=0 elapsed=49s

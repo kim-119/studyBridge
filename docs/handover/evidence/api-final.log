@@ -1,0 +1,44 @@
+$ git -C /c/sblm-verify log -1 --oneline
+cc4d1a2d merge: integrate remaining feature/portable-docker commits (984fce24..424bb534) into local-main
+$ python -I tests/integration/portable_api_check.py --base https://127.0.0.1:18443 --ca tls/ca.crt --state state/api2.json --phase full
+[PASS      ] A01 HTTPS(TLS 검증)·SPA 제공 — HTTPS 200(사설 CA 검증), SPA index, HSTS=max-age=31536000
+[PASS      ] A02 CORS(Android WebView 오리진 https://localhost) — preflight 200, Access-Control-Allow-Origin=*, methods=GET,POST,PUT,PATCH,DELETE,OPTIONS
+[PASS      ] A03 회원가입(+중복 거부) — 가입 200(id=4), 중복 이메일 400
+[PASS      ] A04 로그인·인증(Bearer) — 로그인 200(access+refresh), 오비밀번호 401, 무토큰 401, Bearer 200
+[PASS      ] A05 JWT Refresh(토큰 회전) — refresh 200(회전), 이전 refresh 재사용 401, 새 access 200
+[PASS      ] A06 웹·앱 동시 로그인(기기별 refresh 세션) — 웹·앱 동시 로그인 → 각자 refresh 200(서로 무효화 안 함), 같은 계정 데이터 접근
+[PASS      ] A07 SSE 스트리밍(학습메이트 채팅 경로, TLS→nginx×2→Spring) — 200 text/event-stream, events=['route_message', 'all_complete', 'done'], 0.09s (로컬 인사 라우팅 — LLM 미호출)
+[NOT TESTED] A08 학습메이트 AI 답변(qwen3:14b 추론) — 모델 미설치 + 이 PC 에서 추론 금지(사용자 지시). 파이프라인 연결(FastAPI→Ollama /api/tags)만 별도 확인
+[PASS      ] B01 자료보관함 PDF 업로드·다운로드(MinIO) — 업로드 200(id=5) → presigned https://127.0.0.1:18443/studybridge-materials/materials/user_4/18e7fbb2-31be-4a95-a25d-41c8162c5f96/portable-1202172845.pdf GET 200, SHA-256 일치, X-Amz-Expires=3600s, 폴더 목록 반영
+[PASS      ] B02 Presigned URL 서명 검증·CORS — 변조 서명 403, 서명 없음 403, CORS ACAO=https://localhost
+[PASS      ] B03 파일 접근 권한(다른 사용자 차단) — 다른 사용자: 상세 403, 삭제 403
+[PASS      ] B04 파일 삭제(DB+MinIO 객체) — 삭제 200 → DB 행 제거 + MinIO 객체 404(NoSuchKey)
+[PASS      ] B05 프로필 사진 업로드·조회 — 업로드 200 → users.photo_url=key(blogs/…) → 조회 presigned GET 200, 바이트 일치
+[PASS      ] C01 학습 플래너 CRUD — 생성·수정·목록 OK(id=2)
+[PASS      ] C02 플래너 PDF 생성·다운로드(MinIO) — PDF 생성 200 → download-url → GET 200 %PDF (21173 bytes, inline; filename="%ED%8F%AC%ED%84%B0%EB%)
+[PASS      ] C03 오답노트 목록 — 목록 200. 생성(from-quiz)은 FastAPI 퀴즈 생성(LLM)이 선행돼야 해 아래 C04 참조
+[NOT TESTED] C04 오답노트 생성·PDF 다운로드 — 퀴즈 생성이 qwen3:14b 추론 필요(모델 미설치·추론 금지). PDF 저장 경로(uploadBytes→MinIO)는 C02 와 동일 코드
+[PASS      ] C05 마인드맵 저장·조회 — 저장 200(MINDMAP id=8), 조회 200. 시맨틱 그래프 생성(FastAPI LLM)은 NOT TESTED
+[PASS      ] D01 그룹스터디 생성·참여(+커버 이미지) — 그룹 생성 201(id=2, 커버 이미지 MinIO presigned GET 200), 공개 그룹 참여 200, 멤버 2명
+[PASS      ] D02 그룹 채팅(STOMP over WSS, 앱과 같은 SockJS 경로) — wss 101  → STOMP CONNECTED(heart-beat:10000,10000) → MESSAGE 수신, 이력 API 저장 확인
+[PASS      ] D03 그룹퀴즈 조회 — 퀴즈 목록 200(0개), 세션 조회 200. 퀴즈 생성(PDF→FastAPI LLM)은 D04 NOT TESTED
+[NOT TESTED] D04 그룹퀴즈 생성·진행 — 퀴즈 생성이 FastAPI→qwen3:14b 추론 필요(모델 미설치·추론 금지). FastAPI 의 MinIO PDF 접근(boto3)은 P2-14 에서 head_bucket 200 확인
+[BLOCKED   ] D05 그룹 화상(OpenVidu/TURN) — Windows Docker Desktop 은 coturn host network 미지원(media 프로필), 공인 IP·TURN 필요
+[PASS      ] E01 게시판 CRUD(+PDF 첨부) — 작성 200(id=2, PDF 첨부 MinIO presigned GET 200), 댓글 작성·삭제, 목록 반영
+[PASS      ] E02 학습리포트(타이머·집계) — 타이머 start 201/heartbeat 200/end 200, 오늘·주간 집계 200 (weekly keys=['attendanceDays', 'averageSeconds', 'dailyStats', 'totalSeconds'])
+[PASS      ] A10 JWT 토큰 유형 분리 — refresh 토큰 Bearer 사용 401, access 토큰으로 refresh 401
+[PASS      ] A11 기기별 로그아웃(다른 기기 유지) — 웹 로그아웃 → 웹 refresh 401, 앱 세션은 유지(200)
+[PASS      ] A12 테스트 API 차단(/api/test/**) — /api/test/performance/db/0(읽기 전용 탐침) 익명 401, 일반 사용자 403(차단)
+[PASS      ] A09 로그아웃 — 로그아웃 200 → refresh 401 (access 토큰은 만료까지 유효 — 기존 동작)
+SUMMARY {"PASS": 25, "NOT TESTED": 3, "BLOCKED": 1}
+RC=0
+$ scripts/restart.sh
+[17:29:32] 헬스체크 통과
+$ ... --phase persist
+[PASS      ] R01 재시작 후 로그인(DB 영속) — user id=4
+[PASS      ] R02 재시작 후 자료보관함 파일(MinIO 볼륨 영속) — 자료 행 + MinIO 객체 유지(SHA-256 일치)
+[PASS      ] R03 재시작 후 플래너 PDF — 플래너 PDF 유지(21173 bytes)
+[PASS      ] R04 재시작 후 프로필 사진 — 프로필 사진 유지
+[PASS      ] R05 재시작 후 그룹 채팅·게시판·마인드맵 — 그룹 채팅 이력·게시글(+첨부)·마인드맵 유지
+SUMMARY {"PASS": 5}
+RC=0

@@ -1,0 +1,82 @@
+# StudyBridge HTTPS 단일 진입점(tls-proxy) — 웹·Android 앱·파일 다운로드가 같은 주소 https://${SB_PUBLIC_HOST}:${SB_HTTPS_PORT} 를 쓴다.
+#   /downloads/android/   → app(:80)       APK·버전 정보·SHA-256(웹 "앱 다운로드" 화면과 Spring /api/app/version 의 downloadUrl 이 가리키는 곳)
+#   /${SB_S3_BUCKET}/...  → minio(:9000)   presigned URL. Host 헤더를 그대로 넘긴다(SigV4 는 Host 를 서명 → 바꾸면 403)
+#   그 밖의 모든 경로      → frontend(:80)  SPA, /api(REST·SSE), /ws-group(WebSocket) 은 frontend nginx 가 spring 으로 나눈다
+# 원본: ops/portable/docker/nginx/tls-proxy.conf.template + /downloads/android/ 경로(app 컨테이너) 추가
+# 업스트림은 변수 + Docker 내장 DNS 로 지연 해석 → 일부 서비스가 아직 없을 때도 nginx 는 기동한다(해당 경로만 502).
+
+resolver 127.0.0.11 valid=10s ipv6=off;
+
+map $http_upgrade $sb_connection {
+    default upgrade;
+    ''      '';
+}
+
+server {
+    listen 443 ssl;
+    server_name _;
+
+    ssl_certificate     /etc/nginx/tls/server.crt;
+    ssl_certificate_key /etc/nginx/tls/server.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:sb_tls:10m;
+    ssl_session_timeout 1d;
+
+    client_max_body_size 100M;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    set $sb_frontend "${FRONTEND_UPSTREAM}";
+    set $sb_minio "${MINIO_UPSTREAM}";
+    set $sb_app "${APP_UPSTREAM}";
+
+    # Android APK 배포(app 컨테이너). 경로를 바꾸지 않고 그대로 넘긴다.
+    location ^~ /downloads/android/ {
+        proxy_pass http://$sb_app;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header Connection "";
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 300s;
+    }
+
+    # S3 호환 스토리지(presigned URL, path-style). 서명 검증을 위해 Host·경로·쿼리를 바꾸지 않는다.
+    location ^~ /${SB_S3_BUCKET}/ {
+        proxy_pass http://$sb_minio;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header Connection "";
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_buffering off;
+        proxy_request_buffering off;
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+    }
+
+    # 앱 전체(frontend nginx 가 /api·/ws-group·SPA 를 나눈다). SSE·WebSocket 이 끊기지 않게 버퍼링 off + 긴 타임아웃.
+    location / {
+        proxy_pass http://$sb_frontend;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $sb_connection;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_request_buffering off;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        send_timeout 3600s;
+        proxy_connect_timeout 60s;
+    }
+}
+
+# 컨테이너 헬스체크 전용(호스트에 공개하지 않음)
+server {
+    listen 127.0.0.1:8081;
+    location = /healthz { access_log off; return 200 "ok\n"; }
+}

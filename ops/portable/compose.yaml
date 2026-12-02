@@ -1,0 +1,147 @@
+# StudyBridge portable — 공통(base) 서비스: frontend(nginx) · spring · redis  (+ profile media: openvidu · coturn)
+# 단독 사용 불가. 반드시 모드 오버레이와 함께 쓴다:
+#   remote     : docker compose -f compose.yaml -f compose.remote.yaml up -d          (기존 ai07 SSH 터널 재사용 = as-is)
+#   standalone : docker compose -f compose.yaml -f compose.standalone.yaml [-f compose.gpu.yaml] [-f compose.localdb.yaml] up -d
+# scripts/install.sh / install.ps1 이 모드에 맞는 조합을 만든다.
+name: studybridge-portable
+
+services:
+  frontend:
+    image: ${SB_REGISTRY_NAMESPACE:-kimdohyen}/studybridge-frontend:${SB_FRONTEND_TAG:?SB_FRONTEND_TAG 필요}
+    build:
+      context: ../..
+      dockerfile: ops/portable/docker/frontend.Dockerfile
+      target: runtime
+    environment:
+      SPRING_UPSTREAM: spring:8080
+      OPENVIDU_UPSTREAM: openvidu:4443
+    ports:
+      - "${SB_HTTP_BIND:-127.0.0.1}:${SB_HTTP_PORT:-8088}:80"
+    depends_on:
+      spring:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  spring:
+    image: ${SB_REGISTRY_NAMESPACE:-kimdohyen}/studybridge-backend:${SB_BACKEND_TAG:?SB_BACKEND_TAG 필요}
+    build:
+      context: ../..
+      dockerfile: ops/portable/docker/backend.Dockerfile
+    environment:
+      TZ: Asia/Seoul
+      DB_HOST: ${DB_HOST:?DB_HOST 필요}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME:?DB_NAME 필요}
+      DB_USER: ${DB_USER:?DB_USER 필요}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD 필요}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://${DB_HOST}:${DB_PORT:-5432}/${DB_NAME}
+      SPRING_DATASOURCE_USERNAME: ${DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET 필요(Spring 은 기본값 없이 기동 거부)}
+      AI_SERVER_API_KEY: ${AI_SERVER_API_KEY:?AI_SERVER_API_KEY 필요}
+      AI_ADAPTIVE_PLANNER_PROPOSAL_SECRET: ${AI_ADAPTIVE_PLANNER_PROPOSAL_SECRET:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_REGION: ${AWS_REGION:-ap-northeast-2}
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET:-}
+      # FastAPI 업스트림 — 모드 오버레이(compose.remote/standalone)가 값을 정한다.
+      FASTAPI_TIMEOUT: ${FASTAPI_TIMEOUT:-180000}
+      AI_STREAM_ATTEMPTS_PER_UPSTREAM: ${AI_STREAM_ATTEMPTS_PER_UPSTREAM:-2}
+      AI_UPSTREAM_CIRCUIT_COOLDOWN_SECONDS: ${AI_UPSTREAM_CIRCUIT_COOLDOWN_SECONDS:-15}
+      AI_UPSTREAM_PROBE_INTERVAL_SECONDS: ${AI_UPSTREAM_PROBE_INTERVAL_SECONDS:-15}
+      AI_STREAM_IDLE_TIMEOUT_SECONDS: ${AI_STREAM_IDLE_TIMEOUT_SECONDS:-180}
+      AI_STREAM_TOTAL_TIMEOUT_SECONDS: ${AI_STREAM_TOTAL_TIMEOUT_SECONDS:-900}
+      AI_RECOMMENDATION_ENABLED: ${AI_RECOMMENDATION_ENABLED:-false}
+      AI_FEEDBACK_CONCEPT_REVIEW_ENABLED: ${AI_FEEDBACK_CONCEPT_REVIEW_ENABLED:-false}
+      AI_FEEDBACK_TIMEOUT_SECONDS: ${AI_FEEDBACK_TIMEOUT_SECONDS:-125}
+      AI_ROADMAP_TIMEOUT_SECONDS: ${AI_ROADMAP_TIMEOUT_SECONDS:-180}
+      AI_PLANNER_EXPAND_TIMEOUT_SECONDS: ${AI_PLANNER_EXPAND_TIMEOUT_SECONDS:-120}
+      OPENVIDU_URL: http://openvidu:4443
+      OPENVIDU_SECRET: ${OPENVIDU_SECRET:-}
+      # 화면공유 정책 강제 스케줄러: OpenVidu 를 띄우지 않는 기본 구성에서는 15초마다 ERROR/WARN 로그만 남기므로 끈다.
+      #  화상(--profile media, Linux)을 쓰면 scripts/media-check.sh up 이 true 로 켠다.
+      OPENVIDU_SCREEN_SHARE_ENFORCER_ENABLED: ${OPENVIDU_SCREEN_SHARE_ENFORCER_ENABLED:-false}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-StudyBridge}
+      SMTP_AUTH: ${SMTP_AUTH:-true}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      # 전시 체험 계정(test1~4, 약한 기본 비밀번호) 자동 생성. Portable(제3자 설치)은 기본 끔 — 운영 기본값(true)과 의도적 차이(ADR-0003).
+      EXHIBIT_PROVISION_ON_STARTUP: ${EXHIBIT_PROVISION_ON_STARTUP:-false}
+      # 관리자 계정은 이 값으로 최초 1회만 생성(없으면 생성 안 함, 로그에 출력 안 함). install 이 랜덤 생성 → .env 에서 확인.
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@studybridge.com}
+      ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-}
+      ADMIN_ROTATE_DEFAULT_PASSWORD: ${ADMIN_ROTATE_DEFAULT_PASSWORD:-false}
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "code=$$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/app/version); [ \"$$code\" != 000 ] && [ \"$$code\" -lt 500 ]"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4.9-alpine@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99
+    environment:
+      TZ: Asia/Seoul
+    # 운영과 동일: RDB 스냅샷(save 3600 1 300 100 60 10000), AOF 꺼짐
+    command: ["redis-server", "--save", "3600", "1", "300", "100", "60", "10000", "--appendonly", "no"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  # ── 그룹스터디 화상(선택). Linux + 공인 IP + TLS 필요. Docker Desktop(Windows)에서는 coturn host network 미지원 ──
+  openvidu:
+    profiles: ["media"]
+    image: openvidu/openvidu-dev:2.30.0@sha256:585ce13ed3f6dc4cb7a663607ed3b64d309e7012bd71e778bf9565aacc1bbf1b
+    environment:
+      OPENVIDU_SECRET: ${OPENVIDU_SECRET:-}
+      DOMAIN_OR_PUBLIC_IP: ${OPENVIDU_DOMAIN_OR_PUBLIC_IP:-localhost}
+      OPENVIDU_PUBLICURL: ${OPENVIDU_PUBLICURL:-}
+      CERTIFICATE_TYPE: selfsigned
+      OPENVIDU_WEBHOOK: "false"
+      KMS_TURN_URL: ${TURN_USERNAME:-studybridge}:${TURN_PASSWORD:-}@${TURN_PRIVATE_IP:-127.0.0.1}:3478
+      TZ: Asia/Seoul
+    restart: on-failure
+
+  coturn:
+    profiles: ["media"]
+    image: coturn/coturn:4.6@sha256:71c3c990283385567f11794ee692e3a47b66fd9b0bb39e42afbe776e331dd888
+    network_mode: host
+    command:
+      - -n
+      - --log-file=stdout
+      - --lt-cred-mech
+      - --fingerprint
+      - --realm=${OPENVIDU_DOMAIN_OR_PUBLIC_IP:-localhost}
+      - --user=${TURN_USERNAME:-studybridge}:${TURN_PASSWORD:-}
+      - --listening-port=3478
+      - --min-port=49160
+      - --max-port=49200
+      - --external-ip=${TURN_PUBLIC_IP:-}/${TURN_PRIVATE_IP:-}
+      - --no-tls
+      - --no-dtls
+      - --no-multicast-peers
+      - --no-cli
+    restart: unless-stopped
+
+volumes:
+  redis_data:

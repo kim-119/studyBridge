@@ -1,0 +1,37 @@
+$ scripts/backup.sh db
+[17:29:45] 로컬 postgres → pg_dump
+[17:29:46] 백업 완료: /c/sblm-verify/ops/portable/backups/20261202T082945Z
+RC=0
+$ scripts/backup.sh storage
+└───────────┴─────────────┴──────────┴────────────┘
+diff_lines=0
+[17:29:47] MinIO 버킷 백업: 96KiB	11 objects	studybridge-materials → /c/sblm-verify/ops/portable/backups/20261202T082946Z/storage
+[17:29:48] 백업 완료: /c/sblm-verify/ops/portable/backups/20261202T082946Z
+[17:29:48] 백업 완료: /c/sblm-verify/ops/portable/backups/20261202T082946Z
+RC=0
+backup dir: backups/20261202T082946Z/
+backups/20261202T082946Z/:
+SHA256SUMS
+storage
+
+backups/20261202T082946Z/storage:
+diff.txt
+du.txt
+objects.txt
+studybridge-materials
+
+backups/20261202T082946Z/storage/studybridge-materials:
+banners
+blogs
+materials
+planners
+study-images
+
+backups/20261202T082946Z/storage/studybridge-materials/banners:
+main
+
+$ scripts/restore.sh verify-backup backups/20261202T082946Z/
+./storage/studybridge-materials/planners/downloads/user_4/2.pdf: OK
+./storage/studybridge-materials/study-images/user_2/380fa4cb-41b0-411b-a324-a8ba8b20a307.png: OK
+./storage/studybridge-materials/study-images/user_4/b0478ba8-3a37-4527-9332-5622fac6d753.png: OK
+RC=0

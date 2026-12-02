@@ -1,0 +1,16 @@
+## T1 기본값(.env 비어 있음)
+OLLAMA_BASE_URL http://ollama:11434 -> 200 {'version': '0.24.0'}
+VISION_OLLAMA_BASE_URL http://ollama-vision:11434 -> 200 {'version': '0.40.11'}
+## T2 LAN IP AI 서버: OLLAMA_BASE_URL=http://10.30.4.163:31434
+OLLAMA_BASE_URL=http://10.30.4.163:31434
+VISION_OLLAMA_BASE_URL=http://10.30.4.163:31434
+[17:21:02] OK   Spring → fastapi-primary /health
+[17:21:06] 헬스체크 통과
+OLLAMA_BASE_URL http://10.30.4.163:31434 -> 200 {'version': '0.24.0'}
+VISION_OLLAMA_BASE_URL http://10.30.4.163:31434 -> 200 {'version': '0.24.0'}
+## T3 호스트 Ollama: SB_HOST_AI=1, OLLAMA_BASE_URL=http://host.docker.internal:31435
+[17:21:21] OK   Spring → fastapi-primary /health
+[17:21:25] 헬스체크 통과
+OLLAMA_BASE_URL http://host.docker.internal:31435 -> 200 {'version': '0.24.0'}
+VISION_OLLAMA_BASE_URL http://host.docker.internal:31435 -> 200 {'version': '0.24.0'}
+extra_hosts=[host.docker.internal:host-gateway]

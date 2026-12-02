@@ -1,0 +1,13 @@
+# remote(as-is) 모드: AI 는 기존 구조 그대로 — 컨테이너 밖 호스트의 터널/서비스를 쓴다.
+#   PRIMARY   = ai07 FastAPI  ← ai07 가 연 reverse SSH(127.0.0.1:18000) ← socat(docker0 172.17.0.1:18000) ← host.docker.internal:18000
+#   SECONDARY = 호스트 systemd FastAPI :8000 (EC2 studybridge-fastapi, release 2aa62ffa)
+# 이 파일은 SSH/autossh/socat 을 만들거나 바꾸지 않는다. 호스트에 이미 있는 터널을 전제로 한다(ARCHITECTURE.md §remote).
+services:
+  spring:
+    environment:
+      FASTAPI_BASE_URL: http://host.docker.internal:18000
+      FASTAPI_PRIMARY_BASE_URL: http://host.docker.internal:18000
+      FASTAPI_SECONDARY_BASE_URL: http://host.docker.internal:8000
+      FASTAPI_EXTRACTION_URL: http://host.docker.internal:18000/api/extract
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

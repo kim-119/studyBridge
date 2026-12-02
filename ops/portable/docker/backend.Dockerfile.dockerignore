@@ -1,0 +1,29 @@
+# backend.Dockerfile 전용 — 컨텍스트 = 저장소 루트, allowlist
+*
+!backend/gradle/
+!backend/gradlew
+!backend/build.gradle
+!backend/src/main/
+# 비밀·빌드 산출물·IDE
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks
+**/*.keystore
+**/id_rsa*
+**/id_ed25519*
+**/.ssh
+**/credentials
+**/credentials.json
+**/.git
+**/build
+**/.gradle
+**/bin
+**/out
+**/.idea
+**/*.log
+**/logs
+**/*.bak*
+**/*.backup*

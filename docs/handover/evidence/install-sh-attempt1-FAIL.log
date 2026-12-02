@@ -1,0 +1,25 @@
+ Image kimdohyen/studybridge-fastapi:4db38372 Built 
+[tls] 사설 CA 생성(3650일)
+[tls] 서버 인증서 발급(825일) SAN=IP:127.0.0.1,DNS:localhost,IP:127.0.0.1,IP:10.0.2.2
+/tls/server.crt: OK
+[tls] server: subject=O=StudyBridge Portable, CN=127.0.0.1 notAfter=Mar  6 08:16:36 2029 GMT 
+[tls] SAN   :  IP Address:127.0.0.1, DNS:localhost, IP Address:127.0.0.1, IP Address:10.0.2.2
+[tls] CA SHA-256 지문: 42:9D:FA:DB:C6:28:59:F9:E9:A7:43:F2:1D:A4:B3:39:21:CD:D8:DF:B9:B8:47:70:8B:C6:A6:CA:41:A3:3A:A8
+[17:16:36] Android 앱·브라우저가 신뢰할 CA: /c/sblm-verify/ops/portable/tls/ca.crt (개인키 ca.key/server.key 는 배포 금지)
+[17:16:37] OK   Docker 데몬
+[17:16:37] OK   Docker Compose v2
+[17:16:37] OK   .env JWT_SECRET
+[17:16:37] OK   .env AI_SERVER_API_KEY
+[17:16:37] OK   .env DB_PASSWORD
+[17:16:38] OK   .env MINIO_ROOT_USER
+[17:16:38] OK   .env MINIO_ROOT_PASSWORD
+[17:16:38] OK   .env AWS_ACCESS_KEY_ID
+[17:16:38] OK   .env AWS_SECRET_ACCESS_KEY
+[17:16:38] OK   .env SB_PUBLIC_HOST
+[17:16:38] WARN FAIL 포트 8088(웹, 127.0.0.1) — 다른 프로그램이 사용 중 — .env SB_HTTP_PORT 변경
+[17:16:39] WARN FAIL 포트 8443(HTTPS, 127.0.0.1) — 다른 프로그램이 사용 중 — .env SB_HTTPS_PORT 변경
+[17:16:40] OK   TLS 인증서(SAN 에 SB_PUBLIC_HOST)
+[17:16:40] OK   디스크 여유 ≥ 20GB(현재 489GB)
+[17:16:40] ERROR 사전 점검 실패 — 위 FAIL 항목 해결 후 다시 실행(데이터는 변경하지 않았다)
+[17:16:40] ERROR 시작 실패(사전 점검 FAIL 또는 unhealthy 서비스) — 위 내용을 해결하고 install 을 다시 실행(멱등, 데이터 유지). 진단: scripts/diagnose.sh, RECOVERY.md
+INSTALL_RC=1 elapsed=75s

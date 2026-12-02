@@ -1,0 +1,54 @@
+# 외부 GPU PC(AI 서버)용 nginx 리버스 프록시 템플릿 — StudyBridge 서버 1대만 Ollama 에 접근하게 제한한다.
+# 원본: 2026-12-02 학교 LAN 운영본(studybridge-ai-lan.conf)에서 주소만 자리표시자로 바꿨다.
+#
+# 사용법(GPU PC, Linux nginx 기준):
+#   1) Ollama 두 개를 이 PC 에서만 듣게 둔다: 텍스트 127.0.0.1:11434, 비전 127.0.0.1:11435 (OLLAMA_HOST 로 지정)
+#   2) 아래 <AI_PC_LAN_IP>(이 GPU PC), <STUDYBRIDGE_SERVER_LAN_IP>(StudyBridge 서버)를 실제 LAN IP 로 바꾼다
+#   3) sudo cp studybridge-ai-lan.conf.example /etc/nginx/conf.d/studybridge-ai-lan.conf && sudo nginx -t && sudo systemctl reload nginx
+#   4) 방화벽에서 21434·21435 를 StudyBridge 서버 IP 에서만 허용
+#   5) StudyBridge 서버의 ops/portable/.env:
+#        OLLAMA_BASE_URL=http://<AI_PC_LAN_IP>:21434
+#        VISION_OLLAMA_BASE_URL=http://<AI_PC_LAN_IP>:21435
+# 보안: Ollama 에는 인증이 없다. allow/deny 로 출발지 IP 를 제한하고, 추론에 필요한 API 만 열고 나머지(pull·delete·create 등)는 403 으로 막는다.
+
+server {
+    listen <AI_PC_LAN_IP>:21434;          # 텍스트 모델(qwen3:14b) + 임베딩
+    server_name _;
+
+    allow <STUDYBRIDGE_SERVER_LAN_IP>;
+    deny all;
+
+    client_max_body_size 10m;
+    proxy_read_timeout 600s;              # 긴 생성 응답
+    proxy_http_version 1.1;
+    proxy_buffering off;                  # 스트리밍(SSE/NDJSON) 즉시 전달
+
+    location ~ ^/api/(tags|version|show|chat|generate|embed|embeddings|ps)$ {
+        proxy_pass http://127.0.0.1:11434;
+    }
+
+    location / {
+        return 403;
+    }
+}
+
+server {
+    listen <AI_PC_LAN_IP>:21435;          # 비전 모델(qwen3-vl:4b-instruct)
+    server_name _;
+
+    allow <STUDYBRIDGE_SERVER_LAN_IP>;
+    deny all;
+
+    client_max_body_size 10m;
+    proxy_read_timeout 600s;
+    proxy_http_version 1.1;
+    proxy_buffering off;
+
+    location ~ ^/api/(tags|version|show|chat|generate|ps)$ {
+        proxy_pass http://127.0.0.1:11435;
+    }
+
+    location / {
+        return 403;
+    }
+}

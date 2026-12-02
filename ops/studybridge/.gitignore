@@ -1,0 +1,15 @@
+# 커밋 제외(비밀·인증서 개인키·실행 산출물·이미지 바이너리·APK·테스트 데이터) — 경로는 이 폴더 기준
+/.env
+/.env.*
+!/.env.example
+/tls/
+/state/
+/backups/
+/config/fastapi.env
+/images/*.tar
+/app/release/*
+/app/android-source.tar.gz
+/database/sample/*
+*.pem
+*.key
+*.apk

@@ -1,0 +1,169 @@
+apply plugin: 'com.android.application'
+apply plugin: 'kotlin-android'
+
+def signingPropertiesFile = rootProject.file('key.properties')
+def signingProperties = new Properties()
+if (signingPropertiesFile.exists()) {
+    signingPropertiesFile.withInputStream { signingProperties.load(it) }
+}
+
+android {
+    namespace = "kr.co.studybridge.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "kr.co.studybridge.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "1.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            if (signingPropertiesFile.exists()) {
+                storeFile rootProject.file(signingProperties['storeFile'])
+                storePassword signingProperties['storePassword']
+                keyAlias signingProperties['keyAlias']
+                keyPassword signingProperties['keyPassword']
+            }
+        }
+    }
+    lint {
+        // PropertyEscape 는 local.properties 만 건드린다. 이 파일은 gitignore 대상이라
+        // CI 에는 존재하지 않고, 개발자 로컬 경로 때문에 빌드가 실패하는 것을 막는다.
+        disable += 'PropertyEscape'
+        abortOnError true
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+    kotlinOptions {
+        jvmTarget = '21'
+    }
+    buildTypes {
+        release {
+            if (signingPropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+        // ── Portable(AWS 없는 독립 Docker 서버) 테스트 빌드 ─────────────────────────────────────────
+        //  · assemblePortable 로만 생성 → 기존 assembleDebug/assembleRelease/bundleRelease 산출물·경로·서명은 그대로.
+        //  · applicationId 접미사 .portable → 운영 앱과 나란히 설치되고 운영 자체 업데이트(packageName 일치 검사)와 섞이지 않는다.
+        //  · 디버그 서명(initWith debug). 릴리스 서명 키(key.properties)는 쓰지 않는다.
+        //  · API 주소는 웹 번들(VITE_API_BASE_URL, https 필수)에서, 서버 CA 신뢰는 아래 생성 Network Security Config 에서 정한다.
+        portable {
+            initWith debug
+            applicationIdSuffix ".portable"
+            versionNameSuffix "-portable"
+            matchingFallbacks = ['debug']
+        }
+    }
+}
+
+// Portable 빌드용 Network Security Config 생성.
+//  -PstudybridgePortableHost=<서버 IP/도메인>  -PstudybridgePortableCaCert=<사설 CA PEM 경로(ops/portable/tls/ca.crt)>
+//  · 평문 HTTP 는 모든 도메인에서 금지(base-config), 사용자 설치 CA 는 신뢰하지 않는다.
+//  · 사설 CA 는 지정한 서버 호스트(domain-config)에만 추가 신뢰한다. CA 를 주지 않으면 시스템 CA 만 쓴다(공인 인증서 도메인용).
+abstract class GeneratePortableNetworkSecurityConfig extends DefaultTask {
+    @Input abstract Property<String> getHost()
+    @Optional @InputFile @PathSensitive(PathSensitivity.NONE) abstract RegularFileProperty getCaCert()
+    @OutputDirectory abstract DirectoryProperty getOutputDir()
+
+    @TaskAction
+    void generate() {
+        File out = outputDir.get().asFile
+        project.delete(out)
+        new File(out, 'xml').mkdirs()
+        // 쉼표로 여러 호스트 지정 가능(예: 에뮬레이터 10.0.2.2 + presigned 파일 URL 의 공개 호스트)
+        List<String> hosts = host.get().split(',').collect { it.trim() }.findAll { it }
+        String domainConfig = ''
+        if (caCert.isPresent()) {
+            File ca = caCert.get().asFile
+            if (hosts.isEmpty()) {
+                throw new GradleException('studybridgePortableCaCert 를 쓰려면 studybridgePortableHost(서버 IP/도메인)도 지정해야 합니다.')
+            }
+            hosts.each { h ->
+                if (!(h ==~ /^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/)) {
+                    throw new GradleException("studybridgePortableHost 형식 오류(IP 또는 도메인만): ${h}")
+                }
+            }
+            if (!ca.text.contains('-----BEGIN CERTIFICATE-----') || ca.text.contains('PRIVATE KEY')) {
+                throw new GradleException("CA 인증서(PEM, 개인키 아님)가 아닙니다: ${ca}")
+            }
+            new File(out, 'raw').mkdirs()
+            new File(out, 'raw/studybridge_portable_ca.pem').bytes = ca.bytes
+            String domains = hosts.collect { "        <domain includeSubdomains=\"false\">${it}</domain>" }.join('\n')
+            domainConfig = """
+    <domain-config cleartextTrafficPermitted="false">
+${domains}
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/studybridge_portable_ca" />
+        </trust-anchors>
+    </domain-config>"""
+        }
+        new File(out, 'xml/network_security_config.xml').setText("""<?xml version="1.0" encoding="utf-8"?>
+<!-- 생성 파일(generatePortableNetworkSecurityConfig) — 직접 수정하지 말 것. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>${domainConfig}
+</network-security-config>
+""", 'UTF-8')
+    }
+}
+
+def portableNetworkSecurityConfig = tasks.register('generatePortableNetworkSecurityConfig', GeneratePortableNetworkSecurityConfig) {
+    host.set(providers.gradleProperty('studybridgePortableHost').orElse(''))
+    def caPath = providers.gradleProperty('studybridgePortableCaCert').orElse('').get().trim()
+    if (caPath) {
+        caCert.set(file(caPath))
+    }
+    outputDir.set(layout.buildDirectory.dir('generated/studybridge-portable/res'))
+}
+
+androidComponents {
+    onVariants(selector().withBuildType('portable')) { variant ->
+        variant.sources.res.addGeneratedSourceDirectory(portableNetworkSecurityConfig, { it.outputDir })
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    testImplementation "org.jetbrains.kotlin:kotlin-test-junit:$kotlinVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

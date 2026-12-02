@@ -1,0 +1,8 @@
+$ scripts/verify.sh deps
+redis              OK True
+postgres           OK pgvector=0.8.2
+ollama             OK 0.24.0
+ollama-vision      OK 0.40.11
+hf-embedding       OK cached
+ai-server-api-key  OK set
+RC=0

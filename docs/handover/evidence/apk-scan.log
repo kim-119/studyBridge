@@ -1,0 +1,19 @@
+## APK secret/endpoint scan (StudyBridge-portable-890f3e31.apk)
+TURN credential files: 0
+old AI key files: 0
+prod TURN IP files: 0
+api base 127.0.0.1:18443 files: 1
+studybridge_portable_ca.pem
+{
+  "profile": "portable",
+  "apk": "StudyBridge-portable-890f3e31.apk",
+  "sha256": "31411e4a70d118006ba8d20f647ffb4ee5820bd61ce0f829e06d2bf7741fb0bc",
+  "apiBaseUrl": "https://127.0.0.1:18443",
+  "trustHosts": "127.0.0.1",
+  "caSha256Fingerprint": "42:9D:FA:DB:C6:28:59:F9:E9:A7:43:F2:1D:A4:B3:39:21:CD:D8:DF:B9:B8:47:70:8B:C6:A6:CA:41:A3:3A:A8",
+  "gradleTask": "assemblePortable",
+  "sourceCommit": "890f3e31",
+  "sourceDirtyFiles": 0,
+  "builtAt": "2026-12-02T08:23:33Z",
+  "signing": "debug-portable"
+}

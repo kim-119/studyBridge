@@ -1,0 +1,50 @@
+# 테스트 오버레이 — 격리된 프로젝트 이름/볼륨으로 standalone + localdb 스택을 띄우고 계약·E2E 테스트 컨테이너를 붙인다.
+#   docker compose -f compose.yaml -f compose.standalone.yaml -f compose.localdb.yaml -f compose.test.yaml --profile test ...
+# scripts/verify.sh contract|e2e|fault 가 이 조합을 쓴다. 운영 DB(RDS)를 가리키면 verify.sh 가 거부한다.
+name: studybridge-portable-test
+
+services:
+  spring:
+    ports:
+      - "127.0.0.1:18080:8080"
+  fastapi-primary:
+    ports:
+      - "127.0.0.1:18100:8000"
+
+  contract-tests:
+    profiles: ["test"]
+    image: python:3.12.3-slim-bookworm@sha256:afc139a0a640942491ec481ad8dda10f2c5b753f5c969393b12480155fe15a63
+    working_dir: /tests/integration
+    volumes:
+      - ./tests:/tests:ro
+      - ../../scripts/ai-route-gate.sh:/repo/scripts/ai-route-gate.sh:ro
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      SB_FASTAPI_URL: http://fastapi-primary:8000
+      SB_FASTAPI_SECONDARY_URL: ${SB_TEST_SECONDARY_URL:-}
+      SB_OLLAMA_URL: http://ollama:11434
+      SB_OLLAMA_VISION_URL: http://ollama-vision:11434
+      SB_BASE_URL: http://frontend
+      SB_ROUTE_GATE: /repo/scripts/ai-route-gate.sh
+      AI_SERVER_API_KEY: ${AI_SERVER_API_KEY:?AI_SERVER_API_KEY 필요}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:14b}
+      VISION_MODEL: ${VISION_MODEL:-qwen3-vl:4b-instruct}
+      SB_ALLOW_LLM: ${SB_ALLOW_LLM:-0}
+      SB_EXPECT: ${SB_EXPECT:-healthy}
+      SB_FIRST_EVENT_TIMEOUT: ${SB_FIRST_EVENT_TIMEOUT:-90}
+    command: ["python", "-m", "unittest", "-v", "test_fastapi_contract", "test_e2e_learning_mate"]
+    depends_on:
+      frontend:
+        condition: service_started
+
+# 모델은 다시 받지 않고 본 설치(studybridge-portable)의 모델 볼륨을 공유한다. DB/Redis 는 테스트 전용 새 볼륨.
+volumes:
+  ollama_models:
+    name: ${SB_MODELS_VOLUME_PREFIX:-studybridge-portable}_ollama_models
+    external: true
+  ollama_vision_models:
+    name: ${SB_MODELS_VOLUME_PREFIX:-studybridge-portable}_ollama_vision_models
+    external: true
+  hf_cache:
+    name: ${SB_MODELS_VOLUME_PREFIX:-studybridge-portable}_hf_cache
+    external: true

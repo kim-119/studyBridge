@@ -1,0 +1,3 @@
+# ops/portable 는 Linux 컨테이너·bash·nginx·compose 가 읽는 파일이라 전부 LF 로 체크아웃한다(Windows 기본 autocrlf=true 대응).
+# PowerShell 7/5.1 은 LF 를 그대로 읽는다(.ps1 은 UTF-8 BOM 별도 유지).
+* text=auto eol=lf

@@ -1,0 +1,12 @@
+schemas | 3
+tables | 54
+tables_by_schema | ai=6,public=46,rag=2
+columns | 576
+pk | 54
+fk | 48
+unique | 19
+check(non-null) | 18
+indexes | 98
+sequences | 48
+vector_ext | 0.8.2
+rows_total_users | 0

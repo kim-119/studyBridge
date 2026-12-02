@@ -1,0 +1,312 @@
+{
+  "schema": "studybridge-model-manifest/1",
+  "collected_at": "2026-12-01",
+  "source_host": "ai07 (RTX 5070 Ti 16GB, driver 595.84) — 읽기 전용 조회, 추론 미실행",
+  "gpu_policy": {
+    "note": "두 Ollama 프로세스는 VRAM 을 서로 조율하지 않는다. 조율은 FastAPI AI Gateway(app/ai_gateway)가 nvidia-smi 텔레메트리로 한다.",
+    "fastapi_env": {
+      "AI_GATEWAY_ENABLED": "true",
+      "AI_GW_GPU_GUARD": "true",
+      "AI_GW_VISION_PRESSURE_POLICY": "adaptive",
+      "AI_GW_TEXT_SLOTS(기본)": "1",
+      "AI_GW_VISION_SLOTS(기본)": "1",
+      "AI_GW_TEXT_FOOTPRINT_MIB(기본)": "10600",
+      "AI_GW_VISION_FOOTPRINT_MIB(기본)": "4800",
+      "AI_GW_UNKNOWN_TELEMETRY_VISION(기본)": "deny"
+    }
+  },
+  "ollama_servers": {
+    "ollama": {
+      "version": "0.24.0",
+      "unit": "/etc/systemd/system/ollama.service (system, User=ollama)",
+      "listen": "127.0.0.1:11434",
+      "models_dir": "/usr/share/ollama/.ollama/models",
+      "env_overrides": "없음 — systemd drop-in 없음, OLLAMA_NUM_PARALLEL/MAX_LOADED_MODELS 기본값",
+      "keep_alive_effective": "요청별 OLLAMA_KEEP_ALIVE=30m (FastAPI 가 전송)",
+      "num_ctx_effective": "요청별 OLLAMA_CONTEXT_LENGTH=4096 (FastAPI 가 전송)",
+      "portable_image": "ollama/ollama:0.24.0 (Phase 5 에서 태그·digest 확인)"
+    },
+    "ollama-vision": {
+      "version": "0.40.11",
+      "unit": "~ai07/.config/systemd/user/ollama-vision.service (user unit, linger)",
+      "listen": "127.0.0.1:11435",
+      "models_dir": "/home/ai07/ollama-vision/models",
+      "env_overrides": "OLLAMA_MAX_LOADED_MODELS=1, OLLAMA_NUM_PARALLEL=1, OLLAMA_KEEP_ALIVE=2m",
+      "portable_image": "ollama/ollama:0.40.11 (Phase 5 에서 태그·digest 확인)"
+    }
+  },
+  "ollama_models": [
+    {
+      "service": "ollama",
+      "name": "gemma3:12b",
+      "tag_digest": "sha256:f4031aab637d1ffa37b42570452ae0e4fad0314754d17ded67322e4b95836f8a",
+      "family": "gemma3",
+      "parameter_size": "12.2B",
+      "quantization": "Q4_K_M",
+      "format": "gguf",
+      "context_length_model": 131072,
+      "capabilities": [
+        "completion",
+        "vision"
+      ],
+      "parent_model": null,
+      "used_by": "없음 — fastapi 소스·ai07 .env 어디에서도 참조하지 않음(2026-12-01 grep)",
+      "required": false,
+      "license_hint": "Gemma Terms of Use — 재배포 조건 있음, 이관 대상에서 제외 권장",
+      "restore": "이관 제외(사용자 결정 2026-12-01)",
+      "manifest_digest": "sha256:f4031aab637d1ffa37b42570452ae0e4fad0314754d17ded67322e4b95836f8a",
+      "manifest_file_sha256": "sha256:f4031aab637d1ffa37b42570452ae0e4fad0314754d17ded67322e4b95836f8a",
+      "manifest_path_on_ai07": "/usr/share/ollama/.ollama/models/manifests/registry.ollama.ai/library/gemma3/12b",
+      "config_blob": {
+        "digest": "sha256:6819964c2bcf53f6dd3593f9571e91cbf2bab9665493f870f96eeb29873049b4",
+        "size": 490
+      },
+      "layers": [
+        {
+          "mediaType": "application/vnd.ollama.image.model",
+          "digest": "sha256:e8ad13eff07a78d89926e9e8b882317d082ef5bf9768ad7b50fcdbbcd63748de",
+          "size": 8149180896
+        },
+        {
+          "mediaType": "application/vnd.ollama.image.template",
+          "digest": "sha256:e0a42594d802e5d31cdc786deb4823edb8adff66094d49de8fffe976d753e348",
+          "size": 358
+        },
+        {
+          "mediaType": "application/vnd.ollama.image.license",
+          "digest": "sha256:dd084c7d92a3c1c14cc09ae77153b903fd2024b64a100a0cc8ec9316063d2dbc",
+          "size": 8432
+        },
+        {
+          "mediaType": "application/vnd.ollama.image.params",
+          "digest": "sha256:3116c52250752e00dd06b16382e952bd33c34fd79fc4fe3a5d2c77cf7de1b14b",
+          "size": 77
+        }
+      ],
+      "total_bytes": 8149190253
+    },
+    {
+      "service": "ollama",
+      "name": "qwen3:14b",
+      "tag_digest": "sha256:bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8",
+      "family": "qwen3",
+      "parameter_size": "14.8B",
+      "quantization": "Q4_K_M",
+      "format": "gguf",
+      "context_length_model": 40960,
+      "capabilities": [
+        "completion",
+        "tools",
+        "thinking"
+      ],
+      "parent_model": null,
+      "used_by": "OLLAMA_MODEL / AI_OLLAMA_MODEL / QUIZ_MODEL / INTENT_ROUTER_MODEL / OLLAMA_SUMMARY_MODEL (fastapi.env)",
+      "required": true,
+      "license_hint": "Apache-2.0 (Modelfile LICENSE 블롭 기준)",
+      "restore": "공식 pull 우선(ADR-0002) — registry manifest digest 가 bdbd181c… 와 같을 때만 채택(2026-12-01 HTTP 재확인: 동일). 다르면 불채택하고 ai07 블롭 백업(9.3GB, 반출 승인 필요)으로 복원.",
+      "manifest_digest": "sha256:bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8",
+      "manifest_file_sha256": "sha256:bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8",
+      "manifest_path_on_ai07": "/usr/share/ollama/.ollama/models/manifests/registry.ollama.ai/library/qwen3/14b",
+      "config_blob": {
+        "digest": "sha256:78b3b822087d5199783c8203553a5a92ce5eb7b683a5a81003f8efea9b399d74",
+        "size": 488
+      },
+      "layers": [
+        {
+          "mediaType": "application/vnd.ollama.image.model",
+          "digest": "sha256:a8cc1361f3145dc01f6d77c6c82c9116b9ffe3c97b34716fe20418455876c40e",
+          "size": 9276184896
+        },
+        {
+          "mediaType": "application/vnd.ollama.image.template",
+          "digest": "sha256:ae370d884f108d16e7cc8fd5259ebc5773a0afa6e078b11f4ed7e39a27e0dfc4",
+          "size": 1723
+        },
+        {
+          "mediaType": "application/vnd.ollama.image.license",
+          "digest": "sha256:d18a5cc71b84bc4af394a31116bd3932b42241de70c77d2b76d69a314ec8aa12",
+          "size": 11338
+        },
+        {
+          "mediaType": "application/vnd.ollama.image.params",
+          "digest": "sha256:cff3f395ef3756ab63e58b0ad1b32bb6f802905cae1472e6a12034e4246fbbdb",
+          "size": 120
+        }
+      ],
+      "total_bytes": 9276198565,
+      "registry_check_2026_12_01": {
+        "library/qwen3:14b": "SAME manifest digest bdbd181c…"
+      },
+      "modelfile": "models/qwen3-14b.Modelfile",
+      "registry_check_2026_12_01_windows": "SAME — sha256(registry manifest bytes) = bdbd181c…, 레이어 4개·config digest 동일"
+    },
+    {
+      "service": "ollama-vision",
+      "name": "qwen3-vl:4b-instruct",
+      "tag_digest": "sha256:84f7ed8042fa7cdbd902f7dcb7d0370e032095047cc3244179f263b77b5bc318",
+      "family": "qwen3vl",
+      "parameter_size": "4.0B",
+      "quantization": "Q4_K_M",
+      "format": "gguf",
+      "context_length_model": 262144,
+      "capabilities": [
+        "completion",
+        "vision",
+        "tools"
+      ],
+      "parent_model": "dhiltgen/qwen3-vl:4b-instruct-q4_K_M-llamacpp",
+      "runner": "llamacpp",
+      "used_by": "VISION_MODEL 기본값(app/vision/config.py) — 화면공유 AI 분석",
+      "required": true,
+      "license_hint": "Apache-2.0 (Modelfile LICENSE 블롭 기준)",
+      "restore": "공식 pull 우선(ADR-0002, 사용자 지시 2026-12-01 '공식 레지스트리와 운영 digest 가 같으면 공식 다운로드 우선') — registry manifest digest 가 84f7ed80… 과 같을 때만 채택(2026-12-01 HTTP 재확인: 동일, model/projector/license/params/config 동일). 다르면 ai07 블롭·manifest 백업(3.34GB, 반출 승인 필요)으로 복원.",
+      "manifest_digest": "sha256:84f7ed8042fa7cdbd902f7dcb7d0370e032095047cc3244179f263b77b5bc318",
+      "manifest_file_sha256": "sha256:8708ab6acc5eed95c57d3d4b68c08f85eb197840827c097c7d9ed49f2a030c6e",
+      "manifest_path_on_ai07": "/home/ai07/ollama-vision/models/manifests/registry.ollama.ai/library/qwen3-vl/4b-instruct",
+      "config_blob": {
+        "digest": "sha256:a67151e7009487ea73bb4377d878c1e3d89f19c8ae05422d76e86935e3273fa6",
+        "size": 206
+      },
+      "layers": [
+        {
+          "mediaType": "application/vnd.ollama.image.model",
+          "digest": "sha256:3a859c4dca6883593e389a08987f04762f2a374d475cabc1538360473a72b1da",
+          "size": 2497888288
+        },
+        {
+          "mediaType": "application/vnd.ollama.image.projector",
+          "digest": "sha256:70ac570fd36b65a64fbb99883c34d5196368c1cf8f63d8402802a34a0ed2b363",
+          "size": 839325760
+        },
+        {
+          "mediaType": "application/vnd.ollama.image.license",
+          "digest": "sha256:7339fa418c9ad3e8e12e74ad0fd26a9cc4be8703f9c110728a992b193be85cb2",
+          "size": 11355
+        },
+        {
+          "mediaType": "application/vnd.ollama.image.params",
+          "digest": "sha256:f6417cb1e26962991f8e875a93f3cb0f92bc9b4955e004881251ccbf934a19d2",
+          "size": 42
+        },
+        {
+          "mediaType": "application/vnd.docker.distribution.manifest.v2+json",
+          "digest": "sha256:84f7ed8042fa7cdbd902f7dcb7d0370e032095047cc3244179f263b77b5bc318",
+          "size": 1120
+        }
+      ],
+      "total_bytes": 3337226771,
+      "registry_check_2026_12_01": {
+        "library/qwen3-vl:4b-instruct": "SAME manifest digest 84f7ed80…",
+        "dhiltgen/qwen3-vl:4b-instruct-q4_K_M-llamacpp": "SAME"
+      },
+      "blob_sha256_verified_on_ai07": "2026-12-01 6/6 OK (파일명=실제 SHA-256)",
+      "modelfile": "models/qwen3-vl-4b-instruct.Modelfile",
+      "registry_check_2026_12_01_windows": "SAME — sha256(registry manifest bytes) = 84f7ed80…, 레이어 4개·config digest 동일(ai07 manifest 의 manifest.v2+json 레이어는 Ollama 0.40 이 로컬에 추가하는 사본)"
+    }
+  ],
+  "hf_models": [
+    {
+      "repo": "intfloat/multilingual-e5-base",
+      "revision": "d128750597153bb5987e10b1c3493a34e5a4502a",
+      "snapshot_files": [
+        "1_Pooling",
+        "README.md",
+        "config.json",
+        "model.safetensors",
+        "modules.json",
+        "sentence_bert_config.json",
+        "sentencepiece.bpe.model",
+        "special_tokens_map.json",
+        "tokenizer.json",
+        "tokenizer_config.json"
+      ],
+      "blob_bytes": 1402700095,
+      "role": "임베딩(RAG, EMBEDDING_MODEL_NAME, EMBEDDING_DIM=768, CPU)",
+      "required": true,
+      "license_hint": "MIT (모델 카드 재확인)",
+      "cache_path_on_ai07": "~ai07/.cache/huggingface/hub",
+      "portable_volume": "hf_cache (HF_HOME=/models/hf)",
+      "snapshot_size": "1.1G (blobs 11개)",
+      "files": [
+        {
+          "path": "1_Pooling/config.json",
+          "size": 200,
+          "git_oid": "2a824fa43c359360ecddb16808b539c6be892fef"
+        },
+        {
+          "path": "README.md",
+          "size": 179345,
+          "git_oid": "cb9a717ebcd784123f8bc5ea79b4ba0db4cf2f1d"
+        },
+        {
+          "path": "config.json",
+          "size": 694,
+          "git_oid": "2b827c7eb80b3765ec6f465ab7cbfe173388c9dc"
+        },
+        {
+          "path": "model.safetensors",
+          "size": 1112201288,
+          "sha256": "a18a44fad1d0b46ded15928144138cff1135d5cc8233bdd90be5f18822de09a7"
+        },
+        {
+          "path": "modules.json",
+          "size": 387,
+          "git_oid": "ac2039abdf6ff023b27c919bb9675cfe378cb10f"
+        },
+        {
+          "path": "sentence_bert_config.json",
+          "size": 57,
+          "git_oid": "4eca68d85ecd3034cf4174d8a4033a75344ea62d"
+        },
+        {
+          "path": "sentencepiece.bpe.model",
+          "size": 5069051,
+          "sha256": "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"
+        },
+        {
+          "path": "special_tokens_map.json",
+          "size": 280,
+          "git_oid": "d5698132694f4f1bcff08fa7d937b1701812598e"
+        },
+        {
+          "path": "tokenizer.json",
+          "size": 17082660,
+          "sha256": "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 418,
+          "git_oid": "6de1940d16d38be9877bf7cc228c9377841b311f"
+        }
+      ],
+      "snapshot_bytes": 1134534380,
+      "files_source": "huggingface.co/api/models/intfloat/multilingual-e5-base/tree/<revision> (2026-12-01 조회, 이 revision 의 파일 oid)",
+      "restore": "공식 HF 허브에서 고정 revision 으로 목록 파일만 다운로드 후 파일별 sha256/git oid 오프라인 검증 + refs/main 고정(scripts/lib/hf_restore.py). 2026-12-01 허브 main = 이 revision. 대체: ai07 캐시 백업(blob_bytes 는 ai07 캐시 전체 — 고아 blob 1개 포함)."
+    },
+    {
+      "repo": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+      "revision": "c5ee24cb16019beea0893ab7796b1df96625c6b8",
+      "snapshot_files": [
+        "config.json",
+        "model.safetensors",
+        "special_tokens_map.json",
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "vocab.txt"
+      ],
+      "blob_bytes": 91815758,
+      "role": "리랭커 후보 — 단, 코드 기본 RAG_RERANK_MODEL=BAAI/bge-reranker-v2-m3 는 ai07 캐시에 없고 운영 로그 rerankerUsed=False",
+      "required": false,
+      "license_hint": "Apache-2.0 (모델 카드 재확인)",
+      "cache_path_on_ai07": "~ai07/.cache/huggingface/hub",
+      "portable_volume": "hf_cache (HF_HOME=/models/hf)"
+    }
+  ],
+  "not_migrated": [
+    "HF Qwen/Qwen3-14B (28GB, 학습용)",
+    "HF Qwen/Qwen2.5-0.5B-Instruct (학습/실험)",
+    "HF Jzzhang/NaVid*, Uni-NaVid (빈 캐시)",
+    "STUDY_TIME_MODEL_PATH=./models/study_time_model — ai07 에도 없음(가중평균 폴백으로 운영 중)"
+  ],
+  "redistribution": "모델 파일은 이미지에 넣지 않는다. 개인 계정 업로드는 라이선스·반출 권한 확인 전 금지(MIGRATION.md §승인)."
+}

@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- Portable 빌드 전용 표시 이름(운영 앱과 구분). package_name·custom_url_scheme 은 main 값을 그대로 쓴다. -->
+<resources>
+    <string name="app_name">StudyBridge Portable</string>
+    <string name="title_activity_main">StudyBridge Portable</string>
+</resources>

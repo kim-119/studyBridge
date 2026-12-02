@@ -1,0 +1,25 @@
+$ scripts/stop.sh && scripts/start.sh
+ Container sblm-verify-minio-1 Stopped 
+ Container sblm-verify-redis-1 Stopped 
+ Container sblm-verify-postgres-1 Stopped 
+[17:19:45] 볼륨 유지: sblm-verify_hf_cache sblm-verify_minio_data sblm-verify_ollama_models sblm-verify_ollama_vision_models sblm-verify_postgres_data sblm-verify_redis_data sblm-verify_schemacheck_data 
+[17:19:47] OK   포트 18088(웹, 127.0.0.1)
+[17:19:48] OK   포트 18443(HTTPS, 127.0.0.1)
+[17:19:49] OK   TLS 인증서(SAN 에 SB_PUBLIC_HOST)
+[17:19:49] OK   디스크 여유 ≥ 20GB(현재 489GB)
+[17:20:12] OK   minio-init 완료
+[17:20:13] OK   Spring → fastapi-primary /health
+[17:20:13] OK   Spring → MinIO(live)
+[17:20:14] OK   PostgreSQL 연결
+[17:20:15] OK   Redis PING
+[17:20:16] OK   웹 → /api (404)
+[17:20:17] OK   HTTPS 공개 주소 https://127.0.0.1:18443 (TLS 검증, 404)
+[17:20:17] 헬스체크 통과
+$ portable_api_check.py --phase persist
+[PASS      ] R01 재시작 후 로그인(DB 영속) — user id=2
+[PASS      ] R02 재시작 후 자료보관함 파일(MinIO 볼륨 영속) — 자료 행 + MinIO 객체 유지(SHA-256 일치)
+[PASS      ] R03 재시작 후 플래너 PDF — 플래너 PDF 유지(21173 bytes)
+[PASS      ] R04 재시작 후 프로필 사진 — 프로필 사진 유지
+[PASS      ] R05 재시작 후 그룹 채팅·게시판·마인드맵 — 그룹 채팅 이력·게시글(+첨부)·마인드맵 유지
+SUMMARY {"PASS": 5}
+RC=0

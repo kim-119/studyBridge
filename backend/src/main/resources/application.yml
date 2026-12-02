@@ -1,0 +1,249 @@
+server:
+  port: 8080
+  tomcat:
+    # 멀티에이전트 SSE 스트리밍은 agent별 생성으로 오래 걸린다 → 커넥션 idle 타임아웃을 길게 둔다.
+    connection-timeout: ${SERVER_TOMCAT_CONNECTION_TIMEOUT:600000}
+
+spring:
+  mvc:
+    async:
+      # SseEmitter/Flux 스트리밍이 전체 완료까지 끊기지 않도록 비동기 요청 타임아웃을 길게 둔다.
+      request-timeout: ${SPRING_MVC_ASYNC_REQUEST_TIMEOUT:1800000}
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:capstone}
+    username: ${DB_USER:capstone}
+    password: ${DB_PASSWORD:1234}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      # 커넥션이 2분 넘게 반환되지 않으면 WARN + 스택(누수 조기 탐지). 운영 SSE 턴은 트랜잭션 단위로만 커넥션을 쓴다.
+      leak-detection-threshold: ${HIKARI_LEAK_DETECTION_MS:120000}
+
+  # ── 비밀번호 찾기 인증메일 SMTP (PasswordResetMailService) ─────────────────────────────
+  #  값은 전부 환경변수(.env → docker-compose spring.environment)로만 주입한다. 코드/yml 에 계정·비밀번호 하드코딩 금지.
+  #  SMTP_HOST 가 비어 있으면 발송 요청은 503(MAIL_NOT_CONFIGURED) 으로 실패한다(성공 위장 금지).
+  mail:
+    host: ${SMTP_HOST:}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      mail:
+        mime:
+          charset: UTF-8
+        smtp:
+          auth: ${SMTP_AUTH:true}
+          starttls:
+            enable: ${SMTP_STARTTLS:true}
+            required: ${SMTP_STARTTLS:true}
+          # 연결 / 읽기 / 쓰기 타임아웃(ms). SMTP 장애 시 요청 스레드가 무한 대기하지 않게 한다.
+          connectiontimeout: ${SMTP_CONNECT_TIMEOUT_MS:5000}
+          timeout: ${SMTP_READ_TIMEOUT_MS:10000}
+          writetimeout: ${SMTP_WRITE_TIMEOUT_MS:10000}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    # 운영 stdout 에 모든 SQL 이 pretty-print 로 찍히던 설정(로그 노이즈/IO). 필요 시 env 로만 켠다.
+    show-sql: ${SPRING_JPA_SHOW_SQL:false}
+    properties:
+      hibernate:
+        format_sql: ${SPRING_JPA_FORMAT_SQL:false}
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        # 2026-09-22 학습메이트 SSE 취소 체인 도입 후 발견: OSIV(open-in-view) EntityManager 가 요청 트랜잭션 커밋 뒤에도
+        #  JDBC 커넥션을 쥔 채(기본 DELAYED_ACQUISITION_AND_HOLD) 비동기 SSE 요청이 끝날 때까지 유지했고, 클라이언트가 스트림을
+        #  끊으면(Stop/새 질문/새로고침) MVC 가 async 요청을 정상 dispatch 하지 않아 커넥션이 영구 누수 → Hikari 풀(10) 고갈로 전체 API 500.
+        #  트랜잭션 종료 시 커넥션을 풀에 반환하도록 바꾼다(EntityManager 는 열려 있어도 커넥션은 잡지 않는다).
+        connection:
+          handling_mode: DELAYED_ACQUISITION_AND_RELEASE_AFTER_TRANSACTION
+
+ai:
+  server:
+    fastapi:
+      # Source of Truth = docker-compose.yml spring.environment (FASTAPI_PRIMARY_BASE_URL / FASTAPI_SECONDARY_BASE_URL).
+      #  base-url 은 레거시 호환 키: 다른 서비스들이 쓰는 fastApiWebClient 는 항상 PRIMARY 를 가리킨다.
+      base-url: ${FASTAPI_PRIMARY_BASE_URL:${FASTAPI_BASE_URL:http://localhost:8000}}
+      # PRIMARY = ai07(reverse SSH 터널 :18000). SECONDARY = EC2 로컬 hot-standby FastAPI(:8000). 비우면 secondary 비활성.
+      primary-base-url: ${FASTAPI_PRIMARY_BASE_URL:${FASTAPI_BASE_URL:http://localhost:8000}}
+      secondary-base-url: ${FASTAPI_SECONDARY_BASE_URL:}
+      # 멀티에이전트 채팅 failover 정책 (AiMultiChatFailoverService). 하드코딩 금지 — env 제어.
+      failover:
+        # 동일 업스트림 최대 시도 횟수(첫 이벤트 수신 전 실패에만 적용). 무한 retry 금지.
+        attempts-per-upstream: ${AI_STREAM_ATTEMPTS_PER_UPSTREAM:2}
+        backoff-ms: ${AI_STREAM_BACKOFF_MS:400}
+        # 실패한 업스트림을 잠시 건너뛰는 냉각 시간. 만료 후 자동 재시도 → ai07 복구 시 수동 조치 없이 PRIMARY 복귀.
+        circuit-cooldown-seconds: ${AI_UPSTREAM_CIRCUIT_COOLDOWN_SECONDS:15}
+        # /openapi.json 라우트 표면 프로브 주기. stream 라우트 부재(=구버전 회귀)면 해당 업스트림 stream 을 건너뛴다.
+        probe-interval-seconds: ${AI_UPSTREAM_PROBE_INTERVAL_SECONDS:15}
+        # 이벤트 간 무응답 상한(ai07 heartbeat 10s) — 끊긴 터널을 감지해 failover.
+        stream-idle-timeout-seconds: ${AI_STREAM_IDLE_TIMEOUT_SECONDS:180}
+        # 사용자 응답 전체 상한. 초과 시 error+done 으로 정상 종료(500 금지).
+        total-timeout-seconds: ${AI_STREAM_TOTAL_TIMEOUT_SECONDS:900}
+      # FastAPI /api/ai/multi-chat/stream 은 agent별 순차 생성으로 오래 걸린다 → read 타임아웃을 길게 둔다.
+      read-timeout-seconds: ${AI_SERVER_FASTAPI_READ_TIMEOUT_SECONDS:1800}
+      # 키워드 정의 / 플래너 AI 확장 / 플래너 로드맵 호출 타임아웃 (초). 하드코딩 금지 — env 제어.
+      keyword-define-timeout-seconds: ${AI_KEYWORD_DEFINE_TIMEOUT_SECONDS:60}
+      planner-expand-timeout-seconds: ${AI_PLANNER_EXPAND_TIMEOUT_SECONDS:120}
+      roadmap-timeout-seconds: ${AI_ROADMAP_TIMEOUT_SECONDS:180}
+      # 학습일지(자료보관함 메모탭) 검증 호출. 장애/타임아웃 시 Spring 로컬 폴백(보수적: 꼬리개념 확장 자동 ACCEPT 금지).
+      study-journal:
+        validate-path: ${AI_STUDY_JOURNAL_VALIDATE_PATH:/api/ai/study-journal/validate}
+        timeout-seconds: ${AI_STUDY_JOURNAL_TIMEOUT_SECONDS:20}
+    # Spring → FastAPI 내부 인증키(설정 시 Authorization: Bearer 로 전달). 코드 하드코딩 금지.
+    api-key: ${AI_SERVER_API_KEY:}
+  # Intent Router: AI 채팅(자료보관함/그룹스터디/학습메이트) 앞단 분기. ai07 /api/ai/intent/route 호출.
+  # base-url 미지정 시 기존 FastAPI 베이스 사용(EC2=host.docker.internal:18000). 실패 시 PROCEED 폴백.
+  intent-router:
+    enabled: ${AI_INTENT_ROUTER_ENABLED:false}
+    base-url: ${AI_INTENT_ROUTER_BASE_URL:${FASTAPI_BASE_URL:http://localhost:8000}}
+    timeout-ms: ${AI_INTENT_ROUTER_TIMEOUT_MS:6000}
+    path: ${AI_INTENT_ROUTER_PATH:/api/ai/intent/route}
+    # ai07 라우터가 비활성/장애(미배포 404)일 때 EC2 로컬 결정적 분류기로 폴백:
+    #   인사/자기소개/잡담→DIRECT_REPLY, 욕설/공격성→BLOCK, 그 외 학습질문→PROCEED.
+    local-fallback-enabled: ${AI_INTENT_ROUTER_LOCAL_FALLBACK_ENABLED:true}
+  # 자료보관함 AI 피드백(MaterialFeedbackService). 재생성은 같은 행 갱신, 실패 시 기존 피드백 보존.
+  #  concept-review-enabled: AI07 concept_review_v1 섹션(개념 정확성/오개념/누락/심화/검증 실습) 요청 — AI07 준비 전 OFF.
+  feedback:
+    timeout-seconds: ${AI_FEEDBACK_TIMEOUT_SECONDS:125}
+    concept-review-enabled: ${AI_FEEDBACK_CONCEPT_REVIEW_ENABLED:false}
+  # 학습 추천 AI07 후보 생성(AI_RECOMMENDATION_CONTRACT_V1). OFF 면 EC2 규칙 추천만 사용. AI07 라우트 배포·계약 검증 후 ON.
+  recommendation:
+    enabled: ${AI_RECOMMENDATION_ENABLED:false}
+    timeout-seconds: ${AI_RECOMMENDATION_TIMEOUT_SECONDS:30}
+  # AI 학습 내비게이터(AdaptivePlannerService → ai07 POST /api/ai/planner/adaptive, PRIMARY 전용·failover 없음).
+  #  계약 fastapi/docs/planner/적응형_학습엔진_API_연동계약.md. timeout-seconds 는 ai07 요청 예산 30s + 여유(≥40, 다른 AI 타임아웃과 별개).
+  #  proposal-secret 이 비면 기동마다 무작위 키 — 재기동 전 받은 일정 제안은 만료(다시 계산)된다.
+  planner:
+    adaptive:
+      path: ${AI_ADAPTIVE_PLANNER_PATH:/api/ai/planner/adaptive}
+      timeout-seconds: ${AI_ADAPTIVE_PLANNER_TIMEOUT_SECONDS:45}
+      retry-max-wait-seconds: ${AI_ADAPTIVE_PLANNER_RETRY_MAX_WAIT_SECONDS:3}
+      timezone: ${AI_ADAPTIVE_PLANNER_TIMEZONE:Asia/Seoul}
+      proposal-ttl-minutes: ${AI_ADAPTIVE_PLANNER_PROPOSAL_TTL_MINUTES:30}
+      proposal-secret: ${AI_ADAPTIVE_PLANNER_PROPOSAL_SECRET:}
+      pool:
+        max-connections: ${AI_ADAPTIVE_PLANNER_POOL_MAX_CONNECTIONS:8}
+        pending-acquire-max: ${AI_ADAPTIVE_PLANNER_POOL_PENDING_ACQUIRE_MAX:16}
+        acquire-timeout-seconds: ${AI_ADAPTIVE_PLANNER_POOL_ACQUIRE_TIMEOUT_SECONDS:5}
+        max-idle-seconds: ${AI_ADAPTIVE_PLANNER_POOL_MAX_IDLE_SECONDS:4}
+  # 그룹스터디 화면공유 AI 분석(GroupScreenAiService → ai07 POST /api/ai/vision/analyze, PRIMARY 전용·failover 없음).
+  #  timeout-seconds: ai07 최악 대기 120+30s + 추론 90s 보다 길게(≥250). 공용 FASTAPI_TIMEOUT(180s)과 별개.
+  vision:
+    enabled: ${AI_VISION_ENABLED:true}
+    path: ${AI_VISION_PATH:/api/ai/vision/analyze}
+    timeout-seconds: ${AI_VISION_TIMEOUT_SECONDS:260}
+    max-body-bytes: ${AI_VISION_MAX_BODY_BYTES:2097152}
+    max-image-bytes: ${AI_VISION_MAX_IMAGE_BYTES:1048576}
+    max-long-side: ${AI_VISION_MAX_LONG_SIDE:1280}
+    min-side: ${AI_VISION_MIN_SIDE:32}
+    max-question-chars: ${AI_VISION_MAX_QUESTION_CHARS:1000}
+    consent-ttl-hours: ${AI_VISION_CONSENT_TTL_HOURS:12}
+    rate-limit:
+      per-user-per-minute: ${AI_VISION_RATE_PER_USER_PER_MINUTE:6}
+      per-group-per-minute: ${AI_VISION_RATE_PER_GROUP_PER_MINUTE:30}
+    # 비전 전용 HTTP 연결 풀(다른 AI 호출의 reactor-netty 전역 풀과 분리). 산정 근거는 WebClientConfig 주석.
+    #  acquire-timeout-seconds(연결 획득 대기) 와 timeout-seconds(AI 응답) 는 별개다.
+    pool:
+      max-connections: ${AI_VISION_POOL_MAX_CONNECTIONS:2}
+      pending-acquire-max: ${AI_VISION_POOL_PENDING_ACQUIRE_MAX:8}
+      acquire-timeout-seconds: ${AI_VISION_POOL_ACQUIRE_TIMEOUT_SECONDS:45}
+      max-idle-seconds: ${AI_VISION_POOL_MAX_IDLE_SECONDS:4}
+
+cloud:
+  aws:
+    credentials:
+      access-key: ${AWS_ACCESS_KEY_ID:}
+      secret-key: ${AWS_SECRET_ACCESS_KEY:}
+    region:
+      static: ${AWS_REGION:eu-west-3}
+    s3:
+      bucket: ${AWS_S3_BUCKET:studybridge-materials}
+      # S3 호환 스토리지(Portable MinIO) 전환용. 전부 비우면 운영 AWS S3 동작과 같다(S3Config 주석 참고).
+      #  endpoint = 서버 내부 호출 주소(http://minio:9000), public-endpoint = presigned URL 서명 주소(클라이언트 접근 가능 HTTPS).
+      endpoint: ${AWS_S3_ENDPOINT:}
+      public-endpoint: ${AWS_S3_PUBLIC_ENDPOINT:}
+      path-style-access: ${AWS_S3_PATH_STYLE_ACCESS:false}
+
+external-api:
+  fastapi:
+    url: ${FASTAPI_EXTRACTION_URL:http://localhost:8000/api/extract}
+    timeout: ${FASTAPI_TIMEOUT:30000}
+
+jwt:
+  secret: ${JWT_SECRET}
+  expiration-ms: ${JWT_EXPIRATION_MS:1800000}
+  # refresh 토큰 수명(기본 7일)과 발급자(iss). access/refresh 는 typ 클레임으로 구분한다(JwtTokenProvider).
+  refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
+  issuer: ${JWT_ISSUER:studybridge}
+
+# 기기별 refresh 세션(Redis). 웹·Android 동시 로그인 시 서로 무효화하지 않는다. 사용자당 상한 초과 시 가장 먼저 만료될 세션부터 정리.
+auth:
+  refresh:
+    max-sessions-per-user: ${AUTH_REFRESH_MAX_SESSIONS_PER_USER:10}
+
+# 전시 방문객용 체험 계정(ExhibitAccountProperties). 로그인 ID = 별칭(test1) 또는 별칭@email-domain.
+#  · 계정당 동시 접속 max-sessions-per-account 대(기기별 Redis 세션 슬롯). 일반 사용자 인증 정책과 무관.
+#  · 요청이 session-idle-minutes 동안 없으면 슬롯 반환, session-max-hours 후 재로그인.
+#  · 기동 시 없는 계정만 생성(있으면 변경하지 않음). 전시 종료 후 비활성화는 관리자 정지(ban) — 재기동해도 되살아나지 않는다.
+exhibit:
+  accounts: ${EXHIBIT_ACCOUNTS:test1,test2,test3,test4}
+  email-domain: ${EXHIBIT_EMAIL_DOMAIN:studybridge.co.kr}
+  provision-on-startup: ${EXHIBIT_PROVISION_ON_STARTUP:true}
+  initial-password: ${EXHIBIT_INITIAL_PASSWORD:1234}
+  max-sessions-per-account: ${EXHIBIT_MAX_SESSIONS_PER_ACCOUNT:2}
+  session-idle-minutes: ${EXHIBIT_SESSION_IDLE_MINUTES:30}
+  session-max-hours: ${EXHIBIT_SESSION_MAX_HOURS:12}
+
+# Android 앱 자체 배포(APK). 원천은 S3 {s3-prefix}latest/version.json — 서버 재배포 없이 릴리즈 스크립트가 갱신한다.
+#  · 버킷은 cloud.aws.s3.bucket(비공개) 공유. 다운로드는 /downloads/android/* → Spring 302 presigned(presign-minutes).
+#  · public-base-url 은 응답 downloadUrl 의 단일 출처(메타데이터 값보다 우선).
+app:
+  # 관리자 계정: 비밀번호는 환경변수로만(없으면 생성하지 않음, 로그 출력 없음). AdminInitializer 참고.
+  admin:
+    email: ${ADMIN_EMAIL:admin@studybridge.com}
+    initial-password: ${ADMIN_INITIAL_PASSWORD:}
+    rotate-default-password: ${ADMIN_ROTATE_DEFAULT_PASSWORD:false}
+  # /api/test/**(성능 시드 등). 운영·Portable 기본 끔. 개발·테스트에서만 true(켜도 ADMIN 권한 필요).
+  test-endpoints:
+    enabled: ${APP_TEST_ENDPOINTS_ENABLED:false}
+  android:
+    release:
+      s3-prefix: ${ANDROID_RELEASE_S3_PREFIX:android/}
+      public-base-url: ${ANDROID_RELEASE_PUBLIC_BASE_URL:https://studybridge.co.kr}
+      package-name: ${ANDROID_RELEASE_PACKAGE_NAME:kr.co.studybridge.app}
+      metadata-cache-seconds: ${ANDROID_RELEASE_METADATA_CACHE_SECONDS:30}
+      presign-minutes: ${ANDROID_RELEASE_PRESIGN_MINUTES:15}
+
+# 메인 배너 설정. 외부 이미지 원본 URL과 MCP 토큰은 서버 설정/환경변수로만 관리한다(프론트 노출 금지).
+banner:
+  main:
+    title: ${BANNER_MAIN_TITLE:학습의 흐름을 하나로 잇다}
+    subtitle: ${BANNER_MAIN_SUBTITLE:학습 리포트, 주간 일정, 플래너를 한 곳에서 관리하세요.}
+    primary-button-text: ${BANNER_MAIN_PRIMARY_TEXT:플래너 시작하기}
+    primary-button-path: ${BANNER_MAIN_PRIMARY_PATH:/planner}
+    secondary-button-text: ${BANNER_MAIN_SECONDARY_TEXT:주간일정 보기}
+    secondary-button-path: ${BANNER_MAIN_SECONDARY_PATH:/weekly-schedule}
+    tertiary-button-text: ${BANNER_MAIN_TERTIARY_TEXT:학습리포트 보기}
+    tertiary-button-path: ${BANNER_MAIN_TERTIARY_PATH:/study-report}
+    # 외부 원본 이미지 URL (서버에서만 사용, 프론트에 노출하지 않음)
+    source-url: ${BANNER_MAIN_SOURCE_URL:https://lh3.googleusercontent.com/aida-public/AB6AXuCeyyIGwQgQCJSpq8xgf6PTTLWQThFKVCMYlDiHDQ6u70X3y65IE6_HObw5pkMW4Fzk5YuYrSqe_DSvm0TEkkiBUhvbfCLS9el3RTK72_wXFRAHtvGqC9QPNO47Ciz8fmarYFHICu4nU4Ehu-JLYj_hJz8j4pKS0ZiGYddaNGRbcNvt13UJSKwxXY0P2r3HPXUYz7mna4fUaXwJMSY6XXjT0alSa1i1Wy8Sc4yA9KzotC6RQiI1OG4kPyUyY8_iDw1lwkUcz9RtCyo}
+    s3-key: ${BANNER_MAIN_S3_KEY:banners/main/studybridge-planner-banner.png}
+    # MCP 식별자: 서버 환경변수로만 관리(프론트 노출 금지). 이미지 다운로드 자체에는 불필요.
+    mcp-token: ${BANNER_MCP_TOKEN:}
+
+# 비밀번호 찾기(이메일 인증번호) 정책. 임시 데이터는 전부 Redis(TTL) — PostgreSQL 영구 저장 없음.
+password-reset:
+  # 발신자 표시 주소. 비우면 SMTP_USERNAME 을 사용한다.
+  from: ${SMTP_FROM:}
+  from-name: ${SMTP_FROM_NAME:StudyBridge}
+  code-ttl-seconds: ${PASSWORD_RESET_CODE_TTL_SECONDS:300}
+  verified-ttl-seconds: ${PASSWORD_RESET_VERIFIED_TTL_SECONDS:600}
+  resend-cooldown-seconds: ${PASSWORD_RESET_RESEND_COOLDOWN_SECONDS:60}
+  # 인증번호 오입력 허용 횟수. 초과 시 발급된 인증번호를 무효화한다(재발급 필요).
+  max-verify-attempts: ${PASSWORD_RESET_MAX_VERIFY_ATTEMPTS:5}
+  # 발송 요청 IP 단위 상한(윈도우 내 횟수). nginx X-Forwarded-For 기준.
+  ip-window-seconds: ${PASSWORD_RESET_IP_WINDOW_SECONDS:600}
+  ip-max-requests: ${PASSWORD_RESET_IP_MAX_REQUESTS:10}

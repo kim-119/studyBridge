@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Portable 빌드 전용 매니페스트 오버레이(main 매니페스트와 병합). 운영 debug/release 에는 적용되지 않는다.
+     network_security_config 는 빌드 시 생성(app/build.gradle generatePortableNetworkSecurityConfig). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:networkSecurityConfig="@xml/network_security_config" />
+</manifest>

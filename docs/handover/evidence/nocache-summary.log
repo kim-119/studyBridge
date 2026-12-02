@@ -1,0 +1,6 @@
+$ docker build --no-cache --pull -f ops/portable/docker/backend.Dockerfile -t sblm-verify/studybridge-backend:nocache .
+backend RC=0 elapsed=99s
+$ docker build --no-cache --pull -f ops/portable/docker/frontend.Dockerfile -t sblm-verify/studybridge-frontend:nocache .
+frontend RC=0 elapsed=25s
+$ docker build --no-cache --pull -f ops/portable/docker/fastapi.Dockerfile -t sblm-verify/studybridge-fastapi:nocache .
+fastapi RC=0 elapsed=297s

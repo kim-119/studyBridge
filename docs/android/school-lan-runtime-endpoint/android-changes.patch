@@ -1,0 +1,336 @@
+diff --git a/android/app/build.gradle b/android/app/build.gradle
+index 2e1fff8a..910a26a1 100644
+--- a/android/app/build.gradle
++++ b/android/app/build.gradle
+@@ -14,8 +14,8 @@ android {
+         applicationId "kr.co.studybridge.app"
+         minSdkVersion rootProject.ext.minSdkVersion
+         targetSdkVersion rootProject.ext.targetSdkVersion
+-        versionCode 1
+-        versionName "1.0"
++        versionCode 3
++        versionName "1.2"
+         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+         aaptOptions {
+              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+@@ -110,6 +110,27 @@ ${domains}
+         </trust-anchors>
+     </domain-config>"""
+         }
++        if (!caCert.isPresent() && !hosts.isEmpty()) {
++            hosts.each { h ->
++                if (!(h ==~ /^10\.30\.4\.[0-9]{1,3}$/)) {
++                    throw new GradleException("Invalid school host: ${h}")
++                }
++            }
++
++            String domains = hosts.collect {
++                "        <domain includeSubdomains=\"false\">${it}</domain>"
++            }.join('\n')
++
++            domainConfig = """
++    <domain-config cleartextTrafficPermitted="false">
++${domains}
++        <trust-anchors>
++            <certificates src="system" />
++            <certificates src="user" />
++        </trust-anchors>
++    </domain-config>"""
++        }
++
+         new File(out, 'xml/network_security_config.xml').setText("""<?xml version="1.0" encoding="utf-8"?>
+ <!-- 생성 파일(generatePortableNetworkSecurityConfig) — 직접 수정하지 말 것. -->
+ <network-security-config>
+diff --git a/frontend/src/mobile/MobileBoot.jsx b/frontend/src/mobile/MobileBoot.jsx
+index 5844a708..f900d04d 100644
+--- a/frontend/src/mobile/MobileBoot.jsx
++++ b/frontend/src/mobile/MobileBoot.jsx
+@@ -1,3 +1,4 @@
++import { clearSessionOnDevice } from './platform/tokenStore';
+ import React, { useCallback, useEffect, useRef, useState } from 'react';
+ import { authService, bannerService } from '../services/api';
+ import { useAuth } from '../hooks/useAuth';
+@@ -39,6 +40,79 @@ export default function MobileBoot({ children }) {
+   const [status, setStatus] = useState(STATUS.CHECKING);
+   const { logout, updateUser } = useAuth();
+ 
++  const portable = Boolean(globalThis.__SB_PORTABLE_API__);
++  const [endpoint, setEndpoint] = useState(
++    localStorage.getItem('sb_portable_endpoint') ||
++    'https://10.30.4.166:8443'
++  );
++  const [connectionError, setConnectionError] = useState('');
++  const [connecting, setConnecting] = useState(false);
++
++  const connectServer = async (event) => {
++    event.preventDefault();
++    setConnecting(true);
++    setConnectionError('');
++
++    try {
++      const raw = endpoint.trim();
++      const parsed = new URL(
++        raw.includes('://') ? raw : `https://${raw}`
++      );
++
++      if (
++        parsed.protocol !== 'https:' ||
++        parsed.username ||
++        parsed.password ||
++        parsed.search ||
++        parsed.hash ||
++        parsed.pathname !== '/' ||
++        !/^10\.30\.4\.\d{1,3}$/.test(parsed.hostname)
++      ) {
++        throw new Error('Invalid HTTPS server address');
++      }
++
++      const controller = new AbortController();
++      const timer = setTimeout(() => controller.abort(), 10000);
++
++      try {
++        const response = await fetch(
++          `${parsed.origin}/api/app/version`,
++          {
++            signal: controller.signal,
++            credentials: 'omit'
++          }
++        );
++
++        if (!response.ok) {
++          throw new Error(`HTTP ${response.status}`);
++        }
++
++        const data = await response.json();
++
++        if (data.packageName !== 'kr.co.studybridge.app.portable') {
++          throw new Error('Invalid StudyBridge server');
++        }
++      } finally {
++        clearTimeout(timer);
++      }
++
++      await clearSessionOnDevice();
++      localStorage.clear();
++      sessionStorage.clear();
++      localStorage.setItem('sb_portable_endpoint', parsed.origin);
++
++      window.location.hash = '#/login';
++      window.location.reload();
++
++    } catch (error) {
++      setConnectionError(
++        'Connection failed: ' + error.message
++      );
++    } finally {
++      setConnecting(false);
++    }
++  };
++
+   const authActions = useRef({ logout, updateUser });
+   authActions.current = { logout, updateUser };
+ 
+@@ -46,6 +120,11 @@ export default function MobileBoot({ children }) {
+     setStatus(STATUS.CHECKING);
+ 
+     try {
++      if (portable && !localStorage.getItem('sb_portable_endpoint')) {
++        setStatus(STATUS.UNREACHABLE);
++        return;
++      }
++
+       await restoreSession();
+       await withTimeout(bannerService.getMainBanner(), BOOT_TIMEOUT_MS);
+ 
+@@ -78,7 +157,7 @@ export default function MobileBoot({ children }) {
+     } finally {
+       await hideSplashScreen();
+     }
+-  }, []);
++  }, [portable]);
+ 
+   useEffect(() => {
+     const stopWatching = watchSessionChanges({
+@@ -106,6 +185,37 @@ export default function MobileBoot({ children }) {
+             <span key={line}>{line}</span>
+           ))}
+         </p>
++        {portable && (
++          <form
++            onSubmit={connectServer}
++            style={{ width: '90%', maxWidth: '400px', padding: '16px' }}
++          >
++            <p>서버 연결 설정</p>
++            <input
++              type="text"
++              value={endpoint}
++              onChange={(e) => setEndpoint(e.target.value)}
++              style={{
++                width: '100%',
++                padding: '14px',
++                border: '1px solid #888',
++                borderRadius: '8px',
++                marginBottom: '12px'
++              }}
++            />
++            <button
++              type="submit"
++              className="mobile-boot__retry"
++              disabled={connecting}
++            >
++              {connecting ? '연결 확인 중...' : '서버 연결'}
++            </button>
++            {connectionError && (
++              <p style={{ color: 'red' }}>{connectionError}</p>
++            )}
++          </form>
++        )}
++
+         <button type="button" className="mobile-boot__retry" onClick={bootstrap}>
+           다시 시도
+         </button>
+diff --git a/frontend/src/mobile/screens/auth/LoginScreen.jsx b/frontend/src/mobile/screens/auth/LoginScreen.jsx
+index 502ad2ba..342f7a92 100644
+--- a/frontend/src/mobile/screens/auth/LoginScreen.jsx
++++ b/frontend/src/mobile/screens/auth/LoginScreen.jsx
+@@ -1,3 +1,4 @@
++import { clearSessionOnDevice } from '../../platform/tokenStore';
+ import React, { useState } from 'react';
+ import { Eye, EyeOff } from 'lucide-react';
+ import { useLocation, useNavigate } from 'react-router-dom';
+@@ -29,6 +30,75 @@ export default function LoginScreen() {
+     submit().catch(() => {});
+   };
+ 
++  const configureServer = async () => {
++    const current = localStorage.getItem('sb_portable_endpoint') || '';
++
++    const input = window.prompt(
++      'StudyBridge server IP and port',
++      current || 'https://10.30.4.166:8443'
++    );
++
++    if (!input) return;
++
++    try {
++      const parsed = new URL(
++        input.includes('://') ? input : `https://${input}`
++      );
++
++      if (
++        parsed.protocol !== 'https:' ||
++        parsed.username ||
++        parsed.password ||
++        parsed.search ||
++        parsed.hash ||
++        parsed.pathname !== '/' ||
++        !/^10\.30\.4\.(\d{1,3})$/.test(parsed.hostname)
++      ) {
++        throw new Error('Invalid school HTTPS endpoint');
++      }
++
++      const endpoint = parsed.origin;
++      const controller = new AbortController();
++      const timeout = setTimeout(() => controller.abort(), 10000);
++
++      try {
++        const response = await fetch(
++          `${endpoint}/api/app/version`,
++          { signal: controller.signal, credentials: 'omit' }
++        );
++
++        if (!response.ok) {
++          throw new Error(`HTTP ${response.status}`);
++        }
++
++        const release = await response.json();
++
++        if (release.packageName !== 'kr.co.studybridge.app.portable') {
++          throw new Error('Unexpected server response');
++        }
++      } finally {
++        clearTimeout(timeout);
++      }
++
++      await clearSessionOnDevice();
++
++      localStorage.clear();
++      sessionStorage.clear();
++
++      localStorage.setItem('sb_portable_endpoint', endpoint);
++
++      window.alert('Server connection successful: ' + endpoint);
++      window.location.hash = '#/login';
++      window.location.reload();
++
++    } catch (error) {
++      window.alert(
++        'Server connection failed. Check IP, port and CA certificate.\n' +
++        error.message
++      );
++    }
++  };
++
+   const canSubmit = email.trim().length > 0 && password.length > 0;
+ 
+   return (
+@@ -38,6 +108,26 @@ export default function LoginScreen() {
+         <p className="mobile-auth__tagline">학습을 하나로 잇다</p>
+       </header>
+ 
++      {globalThis.__SB_PORTABLE_API__ && (
++        <div style={{ padding: '12px', textAlign: 'center' }}>
++          <button
++            type="button"
++            onClick={configureServer}
++            style={{
++              padding: '12px',
++              border: '1px solid #888',
++              borderRadius: '8px',
++              width: '100%'
++            }}
++          >
++            서버 연결 설정
++          </button>
++          <p style={{ fontSize: '12px', marginTop: '8px' }}>
++            {localStorage.getItem('sb_portable_endpoint') || '서버 미설정'}
++          </p>
++        </div>
++      )}
++
+       <form className="mobile-auth__form" onSubmit={handleSubmit}>
+         <TextField
+           label="이메일"
+diff --git a/frontend/vite.mobile.config.js b/frontend/vite.mobile.config.js
+index f000a4ff..0b4b9d59 100644
+--- a/frontend/vite.mobile.config.js
++++ b/frontend/vite.mobile.config.js
+@@ -34,7 +34,12 @@ function useMobileEntry() {
+           );
+         }
+ 
+-        return rewritten;
++        if (process.env.SB_PORTABLE_RUNTIME === '1') {
++  const bootstrap = '<script>globalThis.__SB_PORTABLE_API__ = localStorage.getItem("sb_portable_endpoint") || "https://127.0.0.1:8443";</script>';
++  return rewritten.replace('</head>', bootstrap + '</head>');
++}
++
++return rewritten;
+       },
+     },
+   };
+@@ -72,8 +77,12 @@ export default defineConfig({
+   base: './',
+   define: {
+     global: 'window',
+-    'import.meta.env.VITE_API_BASE_URL': JSON.stringify(apiBaseUrl),
+-    'import.meta.env.VITE_FASTAPI_BASE_URL': JSON.stringify(apiBaseUrl),
++    'import.meta.env.VITE_API_BASE_URL': (process.env.SB_PORTABLE_RUNTIME === '1'
++      ? 'globalThis.__SB_PORTABLE_API__'
++      : JSON.stringify(apiBaseUrl)),
++    'import.meta.env.VITE_FASTAPI_BASE_URL': (process.env.SB_PORTABLE_RUNTIME === '1'
++      ? 'globalThis.__SB_PORTABLE_API__'
++      : JSON.stringify(apiBaseUrl)),
+   },
+   build: {
+     outDir: 'dist-mobile',

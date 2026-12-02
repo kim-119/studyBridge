@@ -1,0 +1,4 @@
+## live DB (sblm-verify-postgres-1)
+blogs=2 folders=2 group_chat_messages=2 group_studies=2 group_study_join_applications=2 group_study_members=4 material_study_note_analysis=4 materials=6 planners=2 refresh_tokens=4 timers=2 users=5 
+## restored into fresh DB roundtrip
+RESTORE_OK blogs=2 folders=2 group_chat_messages=2 group_studies=2 group_study_join_applications=2 group_study_members=4 material_study_note_analysis=4 materials=6 planners=2 refresh_tokens=4 timers=2 users=5 

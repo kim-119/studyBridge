@@ -1,0 +1,80 @@
+# S3 호환 오브젝트 스토리지(MinIO) 오버레이 — AWS S3 없이 자료보관함·프로필·PDF 파일을 로컬 볼륨에 저장한다.
+#   운영(AWS S3)에서는 이 파일을 쓰지 않는다(Spring 은 AWS_S3_ENDPOINT 가 비면 기존 AWS 동작 그대로).
+#   함께 쓰는 파일: compose.tls.yaml (presigned URL 을 웹·Android 가 접근 가능한 HTTPS 주소로 서명·프록시)
+#   백엔드 이미지는 S3 엔드포인트 설정을 지원하는 태그여야 한다(SB_BACKEND_TAG=4db38372-s3compat — ADR-0003).
+#
+# 이미지: MinIO 공식 이미지(minio/minio, quay.io/minio/minio)는 2026-12 현재 익명 pull 불가 → Chainguard 빌드를 digest 로 고정(ADR-0003).
+#   minio        RELEASE.2026-11-23T00-10-37Z (wolfi minio-0.20261123.001037-r1), uid 65532, AGPL-3.0-or-later
+#   minio-client mc RELEASE.2025-08-13T08-35-41Z (wolfi mc-0.20250813.083541-r29)
+#   두 이미지 모두 grep 이 없고 minio-client 에는 sh 도 없다(bash 만) → 헬스체크·초기화는 이미지에 실제로 있는 mc/bash 만 쓴다.
+#
+# 보안: 버킷은 비공개(anonymous none). 앱(Spring·FastAPI)은 루트가 아닌 버킷 전용 사용자(AWS_ACCESS_KEY_ID)로 접근한다.
+#        MinIO API(9000)·콘솔은 호스트에 공개하지 않는다. 클라이언트는 tls-proxy 의 /<버킷>/ 경로(presigned URL)로만 내려받는다.
+services:
+  minio:
+    image: ${SB_MINIO_IMAGE:-cgr.dev/chainguard/minio@sha256:fdbc0d5b977a24ad86a8525f49c6bec64fe869742f92b9009957e67f80729ae4}
+    command: ["server", "/data"]
+    environment:
+      TZ: Asia/Seoul
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER 필요}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD 필요}
+      # Spring·FastAPI 가 SigV4 서명에 쓰는 리전과 같아야 한다(AWS_REGION).
+      MINIO_SITE_REGION: ${AWS_REGION:-ap-northeast-2}
+      # 웹 관리 콘솔 비활성 — 관리는 scripts/minio/*.sh 와 mc 로만(외부 노출 최소화)
+      MINIO_BROWSER: "off"
+      # presigned URL 을 다른 오리진에서 fetch 하는 경우(Android WebView https://localhost, 로컬 웹 http://127.0.0.1:8088)만 허용
+      MINIO_API_CORS_ALLOW_ORIGIN: ${SB_S3_CORS_ALLOW_ORIGIN:-https://localhost,http://127.0.0.1:8088}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      # 이미지에 curl/wget 이 없다. 같은 이미지의 mc 로 /minio/health/live 를 확인한다(인증 불필요 엔드포인트).
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  # 1회성 초기화(멱등): 버킷 생성·비공개 설정·앱 전용 사용자/정책·(선택) 용량 쿼터. 재실행해도 데이터는 건드리지 않는다.
+  minio-init:
+    image: ${SB_MINIO_CLIENT_IMAGE:-cgr.dev/chainguard/minio-client@sha256:955cfc89a3fb595fa4424fbcbc667a3852a49d445c4ce7c67c0bd4a6ac60530e}
+    entrypoint: ["/usr/bin/bash", "/sb/minio-init.sh"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER 필요}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD 필요}
+      SB_S3_BUCKET: ${AWS_S3_BUCKET:-studybridge-materials}
+      SB_S3_APP_ACCESS_KEY: ${AWS_ACCESS_KEY_ID:?AWS_ACCESS_KEY_ID(MinIO 앱 사용자) 필요}
+      SB_S3_APP_SECRET_KEY: ${AWS_SECRET_ACCESS_KEY:?AWS_SECRET_ACCESS_KEY(MinIO 앱 사용자) 필요}
+      SB_S3_BUCKET_QUOTA: ${SB_S3_BUCKET_QUOTA:-}
+    volumes:
+      - ./scripts/minio/minio-init.sh:/sb/minio-init.sh:ro
+    depends_on:
+      minio:
+        condition: service_healthy
+    restart: "no"
+
+  spring:
+    environment:
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET:-studybridge-materials}
+      AWS_S3_ENDPOINT: http://minio:9000
+      AWS_S3_PUBLIC_ENDPOINT: https://${SB_PUBLIC_HOST:?SB_PUBLIC_HOST 필요(웹·Android 가 접속할 서버 IP/도메인)}:${SB_HTTPS_PORT:-8443}
+      AWS_S3_PATH_STYLE_ACCESS: "true"
+      # MinIO(KMS 미구성)는 SSE 헤더가 붙은 PUT 을 거부한다 → 학습일지 저장 시 SSE 헤더 생략
+      STUDY_JOURNAL_S3_SSE_MODE: NONE
+      AWS_EC2_METADATA_DISABLED: "true"
+    depends_on:
+      minio-init:
+        condition: service_completed_successfully
+
+  # FastAPI(boto3)는 서비스별 엔드포인트 환경변수(AWS_ENDPOINT_URL_S3)를 지원한다 → 이미지 재빌드 없이 MinIO 사용(그룹 퀴즈 PDF 로드 등).
+  fastapi-primary:
+    environment: &fastapi-minio-env
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET:-studybridge-materials}
+      AWS_ENDPOINT_URL_S3: http://minio:9000
+      AWS_EC2_METADATA_DISABLED: "true"
+  fastapi-secondary:
+    profiles: ["secondary"]
+    environment: *fastapi-minio-env
+
+volumes:
+  minio_data:

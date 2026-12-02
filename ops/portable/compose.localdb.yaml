@@ -1,0 +1,49 @@
+# 로컬 PostgreSQL 복원 모드 — RDS 대신 컨테이너 DB. RDS 와 같은 PostgreSQL 16 + pgvector 0.8.2.
+# 데이터는 scripts/restore.sh db <dump> 로 넣는다(빈 DB 로 시작하면 Spring ddl-auto=update 가 스키마만 만든다).
+# DB_PASSWORD 는 AI_DATABASE_URL 에 그대로 들어가므로 영숫자만 쓴다(install.sh 가 hex 로 생성).
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.2-pg16@sha256:00ba258a66dac104fd5171074a0084462a64a1369d8513f3d0a634e2f24d15bc
+    environment:
+      TZ: Asia/Seoul
+      POSTGRES_DB: ${DB_NAME:?DB_NAME 필요}
+      POSTGRES_USER: ${DB_USER:?DB_USER 필요}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD 필요}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # 새 볼륨 최초 기동 시 1회: vector 확장 + rag.document_chunk (FastAPI RAG 필수, 운영 RDS 에는 수동 생성돼 있음)
+      - ./db/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  spring:
+    environment:
+      DB_HOST: postgres
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${DB_NAME}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  fastapi-primary:
+    environment:
+      AI_DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}
+      VECTOR_DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  fastapi-secondary:
+    profiles: ["secondary"]
+    environment:
+      AI_DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}
+      VECTOR_DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

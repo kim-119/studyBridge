@@ -1,0 +1,4 @@
+# 셸 스크립트는 사용자 git 설정(core.autocrlf)과 무관하게 LF 로 체크아웃한다 — Linux 컨테이너/bash 에서 CRLF 는 실행 실패.
+*.sh text eol=lf
+# FastAPI 이미지에 들어가는 소스는 운영(LF)과 같은 바이트여야 한다(CRLF 클론 빌드 시 /app 385개 파일이 CRLF 였음).
+fastapi/** text=auto eol=lf

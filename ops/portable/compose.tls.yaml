@@ -1,0 +1,33 @@
+# HTTPS 진입점 오버레이 — Android 앱(WebView 오리진 https://localhost, mixed content 금지)과 웹이 쓰는 단일 공개 주소.
+#   https://${SB_PUBLIC_HOST}:${SB_HTTPS_PORT}  →  tls-proxy(nginx) → frontend(:80) / minio(:9000, compose.minio.yaml)
+# 인증서: scripts/tls-init.sh|ps1 가 ./tls 에 사설 CA(ca.crt)와 서버 인증서(server.crt/key, SAN=SB_PUBLIC_HOST·localhost·127.0.0.1·10.0.2.2)를 만든다.
+#          공인 도메인 인증서가 있으면 같은 파일명으로 교체하면 된다(이 경우 Android 에 CA 를 넣을 필요 없음).
+# 포트: 기본은 127.0.0.1 에만 공개. LAN 의 Android 기기·다른 PC 에서 쓰려면 SB_HTTPS_BIND=<서버 LAN IP>(또는 0.0.0.0).
+#       방화벽 인바운드 허용은 스크립트가 바꾸지 않는다(운영자가 직접 — INSTALL_ANDROID.md).
+services:
+  tls-proxy:
+    # frontend 이미지와 같은 nginx 베이스(digest 고정)
+    image: ${SB_NGINX_IMAGE:-nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10}
+    environment:
+      TZ: Asia/Seoul
+      FRONTEND_UPSTREAM: frontend:80
+      MINIO_UPSTREAM: minio:9000
+      SB_S3_BUCKET: ${AWS_S3_BUCKET:-studybridge-materials}
+      SB_PUBLIC_HOST: ${SB_PUBLIC_HOST:?SB_PUBLIC_HOST 필요}
+      SB_HTTPS_PORT: ${SB_HTTPS_PORT:-8443}
+    volumes:
+      - ./docker/nginx/tls-proxy.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ${SB_TLS_DIR:-./tls}/server.crt:/etc/nginx/tls/server.crt:ro
+      - ${SB_TLS_DIR:-./tls}/server.key:/etc/nginx/tls/server.key:ro
+    ports:
+      - "${SB_HTTPS_BIND:-127.0.0.1}:${SB_HTTPS_PORT:-8443}:443"
+    depends_on:
+      frontend:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8081/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped

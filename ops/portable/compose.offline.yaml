@@ -1,0 +1,42 @@
+# 오프라인 실행 오버레이 — 외부 레지스트리(Docker Hub·cgr.dev) 없이 scripts/images.sh load 로 복원한 이미지만 쓴다.
+#   SB_OFFLINE=1 + 표준 Portable 구성(standalone + localdb + minio + tls, gpu·secondary 선택)에서만 쓴다(scripts/lib/common.sh 가 강제).
+#   docker load 는 레지스트리 digest(RepoDigests)를 복원하지 못할 수 있어 digest 참조 대신 고정 로컬 태그 + pull_policy: never.
+#   태그와 이미지 ID 대응은 images/images.tsv(백업 시점 기록), 무결성은 images/SHA256SUMS.
+x-offline: &offline
+  pull_policy: never
+
+services:
+  frontend:
+    <<: *offline
+    image: studybridge-offline/frontend:${SB_FRONTEND_TAG:?SB_FRONTEND_TAG 필요}
+  spring:
+    <<: *offline
+    image: studybridge-offline/backend:${SB_BACKEND_TAG:?SB_BACKEND_TAG 필요}
+  redis:
+    <<: *offline
+    image: studybridge-offline/redis:7.4.9-alpine
+  postgres:
+    <<: *offline
+    image: studybridge-offline/pgvector:0.8.2-pg16
+  fastapi-primary:
+    <<: *offline
+    image: studybridge-offline/fastapi:${SB_FASTAPI_TAG:?SB_FASTAPI_TAG 필요}
+  fastapi-secondary:
+    <<: *offline
+    profiles: ["secondary"]
+    image: studybridge-offline/fastapi:${SB_FASTAPI_TAG:?SB_FASTAPI_TAG 필요}
+  ollama:
+    <<: *offline
+    image: studybridge-offline/ollama:0.24.0
+  ollama-vision:
+    <<: *offline
+    image: studybridge-offline/ollama:0.40.11
+  minio:
+    <<: *offline
+    image: studybridge-offline/minio:RELEASE.2026-11-23T00-10-37Z
+  minio-init:
+    <<: *offline
+    image: studybridge-offline/minio-client:RELEASE.2025-08-13T08-35-41Z
+  tls-proxy:
+    <<: *offline
+    image: studybridge-offline/nginx:1.27-alpine
