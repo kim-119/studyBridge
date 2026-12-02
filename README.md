@@ -82,6 +82,8 @@ StudyBridge 는 **업로드한 학습 자료(PDF) 하나를 중심으로** 학�
 
 ![StudyBridge AWS 운영 네트워크 구성도: 웹·앱 사용자, EC2(Nginx·React·Spring Boot·Redis·OpenVidu), RDS·S3, 역방향 SSH 터널로 연결되는 학교 AI07 GPU 서버, 장애 시 보조 FastAPI·OpenAI](docs/images/aws-production-network-topology.svg)
 
+모바일에서는 이미지를 누르면 원본 크기로 볼 수 있습니다.
+
 **요청 흐름**
 1. 사용자(웹·앱)가 HTTPS 로 `studybridge.co.kr` 에 접속합니다.
 2. EC2 의 Nginx 가 React 화면을 내려 주고, `/api` 요청은 Spring Boot API 로 넘깁니다.
@@ -266,16 +268,13 @@ docker compose --project-directory . --env-file .env \
 ## 12. PostgreSQL 초기화 및 복원
 PostgreSQL 을 따로 설치할 필요는 없습니다. `--localdb` 로 설치하면 `pgvector/pgvector:0.8.2-pg16` 컨테이너와 볼륨 `studybridge-portable_postgres_data` 가 생깁니다.
 
-```mermaid
-flowchart TB
-  D["덤프 파일<br/>(pg_dump -Fc)"] --> C{"SHA-256 확인"}
-  C -->|일치| S["spring·fastapi 중지"]
-  S --> E["빈 DB 확인<br/>(덮어쓰기 금지)"]
-  E --> R["pg_restore --single-transaction<br/>(vector 확장 항목 제외)"]
-  R --> P["코드 호환 패치·권한 재적용"]
-  P --> U["서비스 기동·healthcheck"]
-  C -->|불일치| X["중단"]
-```
+`scripts/restore.sh db <덤프>` 가 하는 일:
+1. `.env` 가 로컬 DB 모드(`SB_LOCALDB=1`, `DB_HOST=postgres`)인지 확인합니다. RDS 같은 외부 DB 로는 복원하지 않습니다.
+2. 대상 DB 를 확인합니다. 관리자 1명만 있는 **새 설치 DB** 면 spring·fastapi 를 멈추고 스키마를 비웁니다. 사용자 데이터가 하나라도 있으면 **중단**합니다.
+3. `pg_restore --single-transaction` 으로 복원합니다. 실패하면 전체가 되돌려집니다.
+4. `start.sh` 로 서비스를 다시 시작합니다. 관리자가 없으면 Spring 이 `.env` 의 `ADMIN_EMAIL`·`ADMIN_INITIAL_PASSWORD` 로 만듭니다.
+
+덤프를 받았다면 복원 전에 `sha256sum -c SHA256SUMS` 로 무결성을 먼저 확인하세요.
 
 | 작업 | 명령(`ops/portable` 에서) |
 |---|---|
@@ -423,6 +422,8 @@ adb install -r ops/portable/dist/android/StudyBridge-portable-<커밋>.apk
 ## 20. 로컬 시스템 아키텍처
 ![StudyBridge 로컬 Docker 아키텍처: 브라우저·Android 가 HTTPS 8443 으로 tls-proxy 에 접속하고, frontend·Spring Boot·FastAPI·Ollama 와 MinIO·PostgreSQL(pgvector)·Redis 가 Docker 볼륨에 데이터를 저장하며, AI 는 선택적으로 LAN 의 GPU PC 를 사용하는 구조](docs/images/local-docker-architecture.svg)
 
+모바일에서는 이미지를 누르면 원본 크기로 볼 수 있습니다.
+
 고해상도 PNG: [docs/images/local-docker-architecture.png](docs/images/local-docker-architecture.png) (3840 px)
 
 ### 서비스별 포트와 네트워크
@@ -453,6 +454,8 @@ Compose 프로젝트 이름은 `studybridge-portable`, 내부 네트워크 이�
 
 ## 21. Android 요청 시퀀스
 ![Android 요청 시퀀스: 앱이 사설 CA 로 검증한 HTTPS 로 tls-proxy 와 frontend nginx 를 거쳐 Spring Boot 의 API·SSE·WebSocket 을 쓰고, 발급받은 presigned URL 로 tls-proxy 를 거쳐 MinIO 파일을 받는 순서](docs/images/android-request-sequence.svg)
+
+모바일에서는 이미지를 누르면 원본 크기로 볼 수 있습니다.
 
 | 단계 | 내용 |
 |---|---|
